@@ -1551,7 +1551,7 @@ function sendToBackend(action, payload) {
         // Also send to Google Sheets via Code.gs if running on /exec
         if (isGAS()) {
           google.script.run
-            .withSuccessHandler(() => showToast(`✅ Report ${newId} saved to Google Sheet!`, 'success'))
+            .withSuccessHandler(() => showToast(`✅ Report ${newId} saved Successfully!`, 'success'))
             .withFailureHandler((err) => showToast(`Saved locally, Sheet error: ${err.message}`, 'warning'))
             .saveIncidentToSheet(report);
         } else {
