@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GO Response — Marinduque LGU Incident Response & Locator</title>
-  <link rel="manifest" href="https://github.com/winjher/goresponse/blob/main/manifest.json" />
   <!-- Google Font: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -176,6 +175,153 @@
     }
 
     [hidden] { display: none !important; }
+
+    /* ===== Floating Chatbot ===== */
+    #chat-launcher {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 9970;
+      width: 56px;
+      height: 56px;
+      border-radius: 9999px;
+      border: 3px solid #ffffff;
+      background: #0B132B;
+      color: #ffffff;
+      font-size: 24px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(11, 19, 43, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    #chat-launcher:hover { transform: scale(1.08); background: #1C2541; }
+
+    #chat-panel {
+      position: fixed;
+      right: 20px;
+      bottom: 88px;
+      z-index: 9971;
+      width: 340px;
+      max-width: calc(100vw - 40px);
+      height: 460px;
+      max-height: calc(100vh - 120px);
+      background: #ffffff;
+      border: 1px solid #CBD5E1;
+      border-radius: 18px;
+      box-shadow: 0 16px 40px rgba(11, 19, 43, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    #chat-panel.hidden-panel { display: none; }
+
+    #chat-header {
+      background: #0B132B;
+      color: #ffffff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #chat-header .chat-title { font-weight: 700; font-size: 14px; }
+    #chat-header .chat-sub { font-size: 11px; color: #A5F3FC; }
+    #chat-close {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+    #chat-close:hover { background: rgba(255, 255, 255, 0.15); }
+
+    #chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      background: #F4F7FA;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chat-msg {
+      max-width: 82%;
+      padding: 8px 11px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .chat-msg.bot {
+      align-self: flex-start;
+      background: #ffffff;
+      border: 1px solid #CBD5E1;
+      color: #0F172A;
+      border-bottom-left-radius: 4px;
+    }
+    .chat-msg.user {
+      align-self: flex-end;
+      background: #0B132B;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    #chat-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 12px 0 12px;
+      background: #F4F7FA;
+    }
+    .chat-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid #CBD5E1;
+      background: #ffffff;
+      color: #0B132B;
+      cursor: pointer;
+    }
+    .chat-chip:hover { background: #EBF1F8; }
+
+    #chat-form {
+      display: flex;
+      gap: 6px;
+      padding: 10px 12px;
+      border-top: 1px solid #CBD5E1;
+      background: #ffffff;
+    }
+    #chat-input {
+      flex: 1;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    #chat-input:focus { border-color: #0B132B; box-shadow: 0 0 0 2px rgba(11, 19, 43, 0.15); }
+    #chat-form button {
+      background: #0B132B;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 0 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #chat-form button:hover { background: #1C2541; }
+
+    @media (max-width: 480px) {
+      #chat-panel { right: 10px; bottom: 80px; width: calc(100vw - 20px); }
+      #chat-launcher { right: 14px; bottom: 14px; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-brand-canvas text-brand-ink">
@@ -861,6 +1007,7 @@
           <select id="quick-photo-category" class="w-full rounded-lg border border-brand-border bg-brand-canvas px-2.5 py-2 font-semibold outline-none focus:border-brand-navy">
             <option value="Accident">🚗 Accident</option>
             <option value="Bomb Threat">💣 Bomb Threat</option>
+            <option value="Brownout">🔌 Brownout</option>
             <option value="Crime">🚨 Crime</option>
             <option value="Earthquake">🌍 Earthquake</option>
             <option value="Fire">🔥 Fire</option>
@@ -913,6 +1060,24 @@
   <!-- Photo Lightbox Modal -->
   <div id="photo-lightbox" onclick="closePhotoLightbox()" class="hidden fixed inset-0 z-[9995] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <img id="photo-lightbox-img" src="" alt="Incident attachment" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl border-2 border-white/20" />
+  </div>
+
+  <!-- ===== Floating Chatbot ===== -->
+  <button id="chat-launcher" type="button" aria-label="Open help chat" onclick="toggleChat()">💬</button>
+  <div id="chat-panel" class="hidden-panel" role="dialog" aria-label="GO Response help chat">
+    <div id="chat-header">
+      <div>
+        <div class="chat-title">GO Response Assistant</div>
+        <div class="chat-sub">Ask about reporting, locator, gallery, or logs</div>
+      </div>
+      <button id="chat-close" type="button" onclick="toggleChat()" aria-label="Close chat">✕</button>
+    </div>
+    <div id="chat-messages"></div>
+    <div id="chat-suggestions"></div>
+    <form id="chat-form" onsubmit="handleChatSubmit(event)">
+      <input id="chat-input" type="text" autocomplete="off" placeholder="Type your question..." />
+      <button type="submit">Send</button>
+    </form>
   </div>
 
   <script>
@@ -989,7 +1154,7 @@ function sendToBackend(action, payload) {
     }
 
     // ======================================================
-    // 1. MARINDUQUE DATASET (Injected from Code.gs or fallback)
+    // 1. MARINDUQUE DATASET
     // ======================================================
     const FALLBACK_BARANGAYS = {
       province: "Marinduque",
@@ -997,58 +1162,131 @@ function sendToBackend(action, payload) {
       center: { lat: 13.3946, lng: 121.9771 },
       towns: {
         "Boac": { zip: "4900", isCapital: true, center: { lat: 13.4463, lng: 121.8400 }, barangays: [
+          { name: "Agumaymayan", lat: 13.4530, lng: 121.8350 },
+          { name: "Amoingon", lat: 13.4600, lng: 121.8300 },
+          { name: "Bantad", lat: 13.4552, lng: 121.8258 },
+          { name: "Bangbangalon", lat: 13.4500, lng: 121.8300 },
+          { name: "Caganhao", lat: 13.4620, lng: 121.8450 },
+          { name: "Canat", lat: 13.4700, lng: 121.8400 },
+          { name: "Catubugan", lat: 13.4650, lng: 121.8500 },
+          { name: "Cawit", lat: 13.3910, lng: 121.8365 },
+          { name: "Daig", lat: 13.4400, lng: 121.8200 },
+          { name: "Duyay", lat: 13.4350, lng: 121.8150 },
+          { name: "Hinapulan", lat: 13.4300, lng: 121.8450 },
+          { name: "Ihatub", lat: 13.4420, lng: 121.8100 },
           { name: "Isok I (Poblacion)", lat: 13.4464, lng: 121.8415 },
           { name: "Isok II (Poblacion)", lat: 13.4472, lng: 121.8432 },
+          { name: "Laylay", lat: 13.4385, lng: 121.8180 },
+          { name: "Mainit", lat: 13.4750, lng: 121.8500 },
+          { name: "Malbog", lat: 13.4800, lng: 121.8300 },
           { name: "Malusak (Poblacion)", lat: 13.4451, lng: 121.8390 },
           { name: "Mataas na Bayan (Poblacion)", lat: 13.4480, lng: 121.8402 },
+          { name: "Maybo", lat: 13.4250, lng: 121.8300 },
           { name: "Murallon (Poblacion)", lat: 13.4442, lng: 121.8418 },
-          { name: "Bantad", lat: 13.4552, lng: 121.8258 },
-          { name: "Laylay", lat: 13.4385, lng: 121.8180 },
-          { name: "Cawit", lat: 13.3910, lng: 121.8365 }
-        ]},
-        "Mogpog": { zip: "4901", isCapital: false, center: { lat: 13.4753, lng: 121.8600 }, barangays: [
-          { name: "Market Site (Poblacion)", lat: 13.4753, lng: 121.8600 },
-          { name: "Balanacan", lat: 13.5320, lng: 121.8680 },
-          { name: "Argao", lat: 13.5160, lng: 121.8560 },
-          { name: "Capayang", lat: 13.4885, lng: 121.8420 }
-        ]},
-        "Santa Cruz": { zip: "4902", isCapital: false, center: { lat: 13.4767, lng: 122.0279 }, barangays: [
-          { name: "Bagong Silang Poblacion", lat: 13.4767, lng: 122.0279 },
-          { name: "Maniwaya", lat: 13.5380, lng: 122.1180 },
-          { name: "Mongpong", lat: 13.5220, lng: 122.1420 },
-          { name: "Polo", lat: 13.5160, lng: 122.1040 }
-        ]},
-        "Torrijos": { zip: "4903", isCapital: false, center: { lat: 13.3217, lng: 122.0835 }, barangays: [
-          { name: "Poblacion", lat: 13.3217, lng: 122.0835 },
-          { name: "Poctoy", lat: 13.3320, lng: 122.0940 },
-          { name: "Bonliw", lat: 13.2890, lng: 122.0550 }
+          { name: "Pawa", lat: 13.4150, lng: 121.8400 },
+          { name: "Puting Buhangin", lat: 13.4000, lng: 121.8500 },
+          { name: "Sawang", lat: 13.4200, lng: 121.8600 },
+          { name: "Tabi", lat: 13.4550, lng: 121.8700 },
+          { name: "Tagwak", lat: 13.4850, lng: 121.8200 },
+          { name: "Tambunan", lat: 13.4900, lng: 121.8400 }
         ]},
         "Buenavista": { zip: "4904", isCapital: false, center: { lat: 13.2554, lng: 121.9437 }, barangays: [
-          { name: "Barangay I (Poblacion)", lat: 13.2554, lng: 121.9437 },
+          { name: "Antipolo", lat: 13.2700, lng: 121.9300 },
           { name: "Bagacay", lat: 13.2680, lng: 121.9580 },
+          { name: "Bagtingon", lat: 13.2400, lng: 121.9700 },
+          { name: "Barangay I (Poblacion)", lat: 13.2554, lng: 121.9437 },
+          { name: "Barangay II (Poblacion)", lat: 13.2570, lng: 121.9460 },
+          { name: "Barangay III (Poblacion)", lat: 13.2540, lng: 121.9410 },
+          { name: "Bicas", lat: 13.2800, lng: 121.9500 },
+          { name: "Cagpo", lat: 13.2900, lng: 121.9650 },
+          { name: "Daungan", lat: 13.2450, lng: 121.9250 },
+          { name: "Ilayang Bayan", lat: 13.2850, lng: 121.9400 },
+          { name: "Lamesa", lat: 13.2600, lng: 121.9150 },
+          { name: "Libas", lat: 13.2350, lng: 121.9450 },
+          { name: "Malbog", lat: 13.2500, lng: 121.9800 },
           { name: "Yook", lat: 13.2320, lng: 122.0080 }
         ]},
         "Gasan": { zip: "4905", isCapital: false, center: { lat: 13.3263, lng: 121.8467 }, barangays: [
           { name: "Barangay I (Poblacion)", lat: 13.3263, lng: 121.8467 },
+          { name: "Barangay II (Poblacion)", lat: 13.3280, lng: 121.8490 },
+          { name: "Barangay III (Poblacion)", lat: 13.3245, lng: 121.8440 },
+          { name: "Antipolo", lat: 13.3350, lng: 121.8300 },
+          { name: "Bachao Ibaba", lat: 13.3150, lng: 121.8400 },
+          { name: "Bachao Ilaya", lat: 13.3050, lng: 121.8500 },
+          { name: "Bognuyan", lat: 13.3610, lng: 121.8480 },
+          { name: "Cabugao", lat: 13.3450, lng: 121.8600 },
+          { name: "Dawis", lat: 13.3000, lng: 121.8250 },
+          { name: "Libtangin", lat: 13.3500, lng: 121.8250 },
+          { name: "Mahinhin", lat: 13.2980, lng: 121.8550 },
+          { name: "Masiga", lat: 13.3400, lng: 121.8900 },
           { name: "Pinggan", lat: 13.2850, lng: 121.8980 },
-          { name: "Bognuyan", lat: 13.3610, lng: 121.8480 }
+          { name: "Tapuyan", lat: 13.3650, lng: 121.8700 }
+        ]},
+        "Mogpog": { zip: "4901", isCapital: false, center: { lat: 13.4753, lng: 121.8600 }, barangays: [
+          { name: "Anapog-Sibucao", lat: 13.4900, lng: 121.8650 },
+          { name: "Argao", lat: 13.5160, lng: 121.8560 },
+          { name: "Balanacan", lat: 13.5320, lng: 121.8680 },
+          { name: "Bocboc", lat: 13.4950, lng: 121.8550 },
+          { name: "Butansapa", lat: 13.4650, lng: 121.8700 },
+          { name: "Capayang", lat: 13.4885, lng: 121.8420 },
+          { name: "Dulong Bayan", lat: 13.4800, lng: 121.8750 },
+          { name: "Hinadharan", lat: 13.5000, lng: 121.8450 },
+          { name: "Market Site (Poblacion)", lat: 13.4753, lng: 121.8600 },
+          { name: "Sumangga", lat: 13.5050, lng: 121.8700 }
+        ]},
+        "Santa Cruz": { zip: "4902", isCapital: false, center: { lat: 13.4767, lng: 122.0279 }, barangays: [
+          { name: "Alobo", lat: 13.5100, lng: 122.0600 },
+          { name: "Aturan", lat: 13.4900, lng: 122.0500 },
+          { name: "Bacong", lat: 13.4300, lng: 122.0500 },
+          { name: "Bagong Silang (Poblacion)", lat: 13.4767, lng: 122.0279 },
+          { name: "Baguidbirin", lat: 13.4650, lng: 122.0100 },
+          { name: "Balogo", lat: 13.4950, lng: 122.0500 },
+          { name: "Bangbang", lat: 13.4600, lng: 122.0400 },
+          { name: "Bantay", lat: 13.4500, lng: 122.0200 },
+          { name: "Bolo", lat: 13.4420, lng: 122.0380 },
+          { name: "Cansulong", lat: 13.4880, lng: 122.0200 },
+          { name: "Dating Bayan", lat: 13.4600, lng: 122.0900 },
+          { name: "Labo", lat: 13.4850, lng: 122.0800 },
+          { name: "Lamesa", lat: 13.4700, lng: 122.0600 },
+          { name: "Maniwaya", lat: 13.5380, lng: 122.1180 },
+          { name: "Malinao", lat: 13.5050, lng: 122.0850 },
+          { name: "Mongpong", lat: 13.5220, lng: 122.1420 },
+          { name: "Pantayin", lat: 13.4700, lng: 122.0900 },
+          { name: "Pasir", lat: 13.4750, lng: 122.0050 },
+          { name: "Polo", lat: 13.5160, lng: 122.1040 },
+          { name: "Pulong Buhangin", lat: 13.4900, lng: 122.0950 },
+          { name: "Sabang", lat: 13.5000, lng: 122.0300 },
+          { name: "Sibuyao", lat: 13.5000, lng: 122.1000 },
+          { name: "Tagum", lat: 13.4550, lng: 122.0700 },
+          { name: "Tambangan", lat: 13.4400, lng: 122.0450 }
+        ]},
+        "Torrijos": { zip: "4903", isCapital: false, center: { lat: 13.3217, lng: 122.0835 }, barangays: [
+          { name: "Bangbang", lat: 13.3000, lng: 122.0700 },
+          { name: "Bonliw", lat: 13.2890, lng: 122.0550 },
+          { name: "Kilo-kilo", lat: 13.3100, lng: 122.1000 },
+          { name: "Lamesa", lat: 13.3400, lng: 122.0700 },
+          { name: "Lipata", lat: 13.3500, lng: 122.1100 },
+          { name: "Lupac", lat: 13.3150, lng: 122.0950 },
+          { name: "Malibago", lat: 13.3050, lng: 122.0850 },
+          { name: "Maranlig", lat: 13.3600, lng: 122.0900 },
+          { name: "Matuyatuy", lat: 13.3450, lng: 122.0600 },
+          { name: "Pakaskasan", lat: 13.2950, lng: 122.1100 },
+          { name: "Poctoy", lat: 13.3320, lng: 122.0940 },
+          { name: "Poblacion", lat: 13.3217, lng: 122.0835 },
+          { name: "Sibuyao", lat: 13.3550, lng: 122.1200 },
+          { name: "Talawan", lat: 13.3700, lng: 122.0750 },
+          { name: "Tigwa", lat: 13.3800, lng: 122.1000 }
         ]}
       }
     };
 
-    const MARINDUQUE_BARANGAYS = (function () {
-      try {
-        const injected = <?!= marinduqueBarangaysJson ?>;
-        return (injected && injected.towns) ? injected : FALLBACK_BARANGAYS;
-      } catch (_) {
-        return FALLBACK_BARANGAYS;
-      }
-    })();
+    const MARINDUQUE_BARANGAYS = FALLBACK_BARANGAYS;
 
     // Emergency categories (alphabetical). Ids must match ALLOWED_LABELS in Code.gs.
     const CATEGORIES = [
       { id: 'Accident',      icon: '🚗', color: '#ea580c', bg: '#ffedd5', label: 'Accident' },
       { id: 'Bomb Threat',   icon: '💣', color: '#4c1d95', bg: '#ede9fe', label: 'Bomb Threat' },
+      { id: 'Brownout',      icon: '🔌', color: '#4d7c0f', bg: '#ecfccb', label: 'Brownout' },
       { id: 'Crime',         icon: '🚨', color: '#dc2626', bg: '#fee2e2', label: 'Crime' },
       { id: 'Earthquake',    icon: '🌍', color: '#92400e', bg: '#fef3c7', label: 'Earthquake' },
       { id: 'Fire',          icon: '🔥', color: '#b91c1c', bg: '#fef2f2', label: 'Fire' },
@@ -1169,7 +1407,7 @@ function sendToBackend(action, payload) {
     }
 
     // ======================================================
-    // 3. HAMBURGER MENU (FIXED)
+    // 3. HAMBURGER MENU
     // ======================================================
     function openHamburgerMenu() {
       const drawer = document.getElementById('hamburger-drawer');
@@ -1308,6 +1546,7 @@ function sendToBackend(action, payload) {
       renderAuditLog();
       analyzeLiveIncidents();
       initDriveUploader();
+      initChatbot();
       switchView('report');
     });
 
@@ -1390,7 +1629,6 @@ function sendToBackend(action, payload) {
       else if (view === 'analytics') analyzeLiveIncidents();
     }
 
-    // Smaller icons, same 3-column grid, alphabetical order
     function renderCategoryGrid() {
       const grid = document.getElementById('category-grid');
       grid.innerHTML = CATEGORIES.map(cat => {
@@ -1411,7 +1649,7 @@ function sendToBackend(action, payload) {
     }
 
     // ======================================================
-    // 6. LOCATE ME / GPS (FIXED)
+    // 6. LOCATE ME / GPS
     // ======================================================
     function locateUserGPS() {
       const btn = document.getElementById('locate-me-btn');
@@ -1511,8 +1749,8 @@ function sendToBackend(action, payload) {
       if (el) el.classList.add('hidden');
     }
 
-    // ======================================================
-    // 8. SUBMIT INCIDENT REPORT (Syncs to Google Sheets)
+   // ======================================================
+    // 8. SUBMIT INCIDENT REPORT
     // ======================================================
     function submitIncidentReport(e) {
       e.preventDefault();
@@ -1548,7 +1786,6 @@ function sendToBackend(action, payload) {
         addAuditLog(newId, 'REPORT_RECEIVED', `${selectedCategory} at ${municipality} - ${barangay} [${tier}]${reporterTag}`);
         updateCounts(); updateGalleryBadge(); saveState();
 
-        // Also send to Google Sheets via Code.gs if running on /exec
         if (isGAS()) {
           google.script.run
             .withSuccessHandler(() => showToast(`✅ Report ${newId} saved Successfully!`, 'success'))
@@ -1740,7 +1977,7 @@ function sendToBackend(action, payload) {
       if (m && map) { map.flyTo([parseFloat(m[1]), parseFloat(m[2])], 15); return; }
       const loc = getAllMarinduqueLocations().find(l => l.searchText.includes(raw.toLowerCase()));
       if (loc) selectSearchedLocation(loc.lat, loc.lng, loc.label, loc.sub, loc.kind);
-}
+    }
     function centerMapDefault() { if (map) map.flyTo([MARINDUQUE_BARANGAYS.center.lat, MARINDUQUE_BARANGAYS.center.lng], 11); }
     function fitAllMarkers() { if (map && incidents.length) map.fitBounds(L.latLngBounds(incidents.map(i => [i.lat, i.lng])), { padding: [40, 40] }); }
 
@@ -1922,24 +2159,8 @@ function sendToBackend(action, payload) {
     // 12. GOOGLE DRIVE PHOTO UPLOADER (Safe for local + /exec)
     // ======================================================
     function initDriveUploader() {
-      // Labels come from ALLOWED_LABELS in Code.gs when served from /exec.
-      // The fallback list must match Code.gs exactly.
-      const LABELS = (function () {
-        try {
-          return <?!= JSON.stringify(labels) ?>;
-        } catch (_) {
-          return ['Accident', 'Bomb Threat', 'Crime', 'Earthquake', 'Fire', 'Flood', 'Landslide', 'Medical', 'Other', 'Rescue', 'Road Clearing', 'Storm Surge'];
-        }
-      })();
-
-      let selectedLabel = (function () {
-        try {
-          return <?!= JSON.stringify(selectedLabel) ?> || '';
-        } catch (_) {
-          return '';
-        }
-      })();
-
+      const LABELS = ['Accident', 'Bomb Threat', 'Brownout', 'Crime', 'Earthquake', 'Fire', 'Flood', 'Landslide', 'Medical', 'Other', 'Rescue', 'Road Clearing', 'Storm Surge'];
+      let selectedLabel = '';
       let selectedPhoto = null;
 
       const uploadStep = document.getElementById('uploadStep');
@@ -2035,6 +2256,72 @@ function sendToBackend(action, payload) {
             barangay: document.getElementById('report-barangay').value
           });
       });
+    }
+
+    // ======================================================
+    // 13. FLOATING CHATBOT (rule-based, offline, no API)
+    // ======================================================
+    const CHAT_SUGGESTIONS = ['How do I report?', 'Find a barangay', 'Save a photo', 'Where is the audit log?', 'Contact the LGU'];
+
+    const CHAT_RULES = [
+      { keys: ['hello', 'hi', 'hey', 'good morning', 'good afternoon'], reply: 'Hello! I can help you report an emergency, find a barangay on the locator, save photos, or read the audit log. What do you need?' },
+      { keys: ['report', 'emergency', 'send', 'incident'], reply: 'To report: pick the emergency type on the Report screen, add remarks, choose your municipality and barangay, then tap SEND REPORT. If you are offline, the report is queued and sends automatically when you reconnect.' },
+      { keys: ['locate', 'locator', 'map', 'barangay', 'town', 'search', 'find'], reply: 'Open Command Center (Locator) and type a barangay, town, incident ID, or LAT/LNG in the search box, then press LOCATE. You can also tap a town chip below the search box.' },
+      { keys: ['photo', 'picture', 'image', 'save', 'drive', 'upload', 'attach'], reply: 'Use "Attach Photos" on the report form to add photos to an incident. To save a photo to Google Drive, use Step 1 and Step 2 on the Report screen and choose a label before saving.' },
+      { keys: ['gallery', 'album'], reply: 'The Gallery groups photos by emergency type, town, or LGU tier. Use the dropdown to change grouping and the tabs to filter albums.' },
+      { keys: ['log', 'audit', 'history', 'timestamp'], reply: 'The Audit Log records every report, sync, dispatch, status change, and login with a timestamp. You can export it as CSV from that screen.' },
+      { keys: ['analytics', 'chart', 'statistics', 'stats', 'csv'], reply: 'Analytics ranks the most and least reported towns and barangays. You can analyze live data or upload a CSV file with town and barangay columns.' },
+      { keys: ['login', 'account', 'register', 'sign in', 'sign up', 'password'], reply: 'Tap Login in the top bar or the menu to sign in. To create an account, choose Create Account, fill in your details, and set a password of at least 6 characters.' },
+      { keys: ['offline', 'connection', 'internet', 'network', 'queue'], reply: 'Turn on the Online/Offline switch in the top bar to simulate poor connectivity. Reports are stored in the offline queue and synced when you go back online. The Queued badge shows how many are waiting.' },
+      { keys: ['location', 'gps', 'locate me', 'coordinates'], reply: 'Tap "Locate Me" to use your GPS, or "Pick on Map" to click the exact spot. Your coordinates are shown above the send button.' },
+      { keys: ['contact', 'phone', 'email', 'lgu', 'help'], reply: 'For LGU contact details, see the Account / Login link in the footer. For an emergency, call your local emergency number right away.' },
+      { keys: ['thank', 'thanks'], reply: 'You are welcome. Stay safe!' }
+    ];
+
+    const CHAT_FALLBACK = 'I am not sure about that yet. Try asking about reporting, the locator, photos, the gallery, the audit log, analytics, login, or offline mode.';
+
+    function initChatbot() {
+      const suggestions = document.getElementById('chat-suggestions');
+      suggestions.innerHTML = CHAT_SUGGESTIONS.map(s => `<button type="button" class="chat-chip" onclick="sendChatMessage('${s.replace(/'/g, "\\'")}')">${s}</button>`).join('');
+      addChatMessage('bot', 'Hi! I am the GO Response assistant. How can I help you today?');
+    }
+
+    function toggleChat() {
+      const panel = document.getElementById('chat-panel');
+      const open = panel.classList.contains('hidden-panel');
+      panel.classList.toggle('hidden-panel', !open);
+      if (open) setTimeout(() => document.getElementById('chat-input').focus(), 50);
+    }
+
+    function addChatMessage(role, text) {
+      const box = document.getElementById('chat-messages');
+      const el = document.createElement('div');
+      el.className = `chat-msg ${role}`;
+      el.textContent = text;
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function getChatReply(message) {
+      const q = message.toLowerCase();
+      for (const rule of CHAT_RULES) {
+        if (rule.keys.some(k => q.includes(k))) return rule.reply;
+      }
+      return CHAT_FALLBACK;
+    }
+
+    function sendChatMessage(text) {
+      const message = (text || '').trim();
+      if (!message) return;
+      addChatMessage('user', message);
+      setTimeout(() => addChatMessage('bot', getChatReply(message)), 300);
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      sendChatMessage(input.value);
+      input.value = '';
     }
   </script>
 </body>
