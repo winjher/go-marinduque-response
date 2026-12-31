@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GO Response — Marinduque LGU Incident Response & Locator</title>
+  <link rel="manifest" href="https://github.com/winjher/goresponse/blob/main/manifest.json" />
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B132B'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='34'%3E%F0%9F%8F%AB%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <meta name="theme-color" content="#0B132B" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#0B132B',
+              navyDark: '#1C2541',
+              ice: '#EBF1F8',
+              slateHover: '#3A506B',
+              canvas: '#F4F7FA',
+              ink: '#0F172A',
+              muted: '#475569',
+              border: '#CBD5E1',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F4F7FA;
+      color: #0F172A;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #EBF1F8; }
+    ::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #1C2541; }
+
+    .custom-incident-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(11, 19, 43, 0.35);
+      transition: transform 0.2s ease;
+    }
+    .custom-incident-pin:hover { transform: scale(1.15); }
+    .pin-pulse { animation: pinPulse 1.8s infinite; }
+    @keyframes pinPulse {
+      0% { box-shadow: 0 0 0 0 rgba(28, 37, 65, 0.55); }
+      70% { box-shadow: 0 0 0 14px rgba(28, 37, 65, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(28, 37, 65, 0); }
+    }
+
+    .leaflet-container { z-index: 10; font-family: 'Inter', system-ui, sans-serif; }
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(11, 19, 43, 0.18);
+      border: 1px solid #CBD5E1;
+      padding: 2px;
+    }
+    .leaflet-popup-content { margin: 12px 14px; }
+
+    /* Scoped styles for Google Drive Photo Uploader */
+    .drive-card {
+      padding: 16px;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid #CBD5E1;
+      box-shadow: 0 1px 3px rgba(11, 19, 43, 0.05);
+    }
+    .drive-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .drive-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .drive-btn-primary { background: #0B132B; color: #ffffff; border-color: #0B132B; }
+    .drive-btn-primary:hover:not(:disabled) { background: #1C2541; }
+    .drive-btn-secondary { background: #EBF1F8; color: #0B132B; border-color: #CBD5E1; }
+    .drive-btn-secondary:hover:not(:disabled) { background: #DCE6F2; }
+    .drive-preview {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-top: 10px;
+      border: 1px solid #CBD5E1;
+    }
+    .label-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+    .label-btn {
+      padding: 10px;
+      border: 2px solid #CBD5E1;
+      border-radius: 10px;
+      background: #F4F7FA;
+      color: #0F172A;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .label-btn:hover { border-color: #3A506B; }
+    .label-btn.active { border-color: #0B132B; background: #EBF1F8; color: #0B132B; }
+    .drive-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      background: #F4F7FA;
+      font-family: inherit;
+      font-size: 12px;
+      margin-top: 6px;
+      outline: none;
+    }
+    .drive-textarea:focus { border-color: #0B132B; box-shadow: 0 0 0 2px rgba(11, 19, 43, 0.15); }
+    .drive-status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .drive-status.ok { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .drive-status.err { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+
+    /* Hamburger drawer animation */
+    #hamburger-drawer {
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+    }
+    #hamburger-drawer.open {
+      transform: translateX(0);
+    }
+    #hamburger-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    #hamburger-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-brand-canvas text-brand-ink">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Application Header -->
+  <header class="bg-brand-navy text-white shadow-md sticky top-0 z-[1000] border-b border-brand-slateHover">
+    <div class="max-w-[1600px] mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Hamburger Menu Button -->
+        <button
+          id="hamburger-btn"
+          type="button"
+          aria-label="Open menu"
+          aria-expanded="false"
+          class="p-2 -ml-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 transition flex items-center justify-center flex-shrink-0 cursor-pointer"
+          title="Menu, Account & Login"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0 border border-white/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight leading-none truncate">GO Response</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/15 text-white/95 border border-white/20">
+              Marinduque LGU Command
+            </span>
+          </div>
+          <p id="header-subtitle" class="text-[11px] text-white/80 truncate mt-0.5">Lone District • Boac • Mogpog • Santa Cruz • Torrijos • Buenavista • Gasan</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Switcher -->
+      <nav class="hidden xl:flex items-center bg-black/20 p-1 rounded-xl border border-white/10">
+        <button id="nav-report-btn" type="button" onclick="switchView('report')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 bg-white text-brand-navy shadow-sm">
+          <span>🚨</span> Report Emergency
+        </button>
+        <button id="nav-command-btn" type="button" onclick="switchView('command')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-white/90 hover:bg-white/10">
+          <span>🗺️</span> Command Center
+          <span id="nav-active-count" class="px-1.5 py-0.2 rounded-full text-[11px] bg-white/20 text-white">0</span>
+        </button>
+        <button id="nav-gallery-btn" type="button" onclick="switchView('gallery')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-white/90 hover:bg-white/10">
+          <span>🖼️</span> Gallery
+          <span id="nav-gallery-count" class="px-1.5 py-0.2 rounded-full text-[11px] bg-white/20 text-white">0</span>
+        </button>
+        <button id="nav-log-btn" type="button" onclick="switchView('log')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-white/90 hover:bg-white/10">
+          <span>📋</span> Audit Log
+        </button>
+        <button id="nav-analytics-btn" type="button" onclick="switchView('analytics')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-white/90 hover:bg-white/10">
+          <span>📊</span> Analytics
+        </button>
+      </nav>
+
+      <!-- Right Controls: Auth Button, Offline Mode Toggle & Queue Badge -->
+      <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+        <button
+          id="header-auth-btn"
+          type="button"
+          onclick="openAuthModal('login')"
+          class="px-3 py-1.5 rounded-full bg-white text-brand-navy hover:bg-brand-ice text-xs font-bold shadow-sm transition flex items-center gap-1.5"
+        >
+          <span>👤</span>
+          <span id="header-auth-label">Login</span>
+        </button>
+
+        <button id="offline-queue-badge" type="button" onclick="showQueueModal()" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400 text-amber-950 text-xs font-bold shadow-sm hover:bg-amber-300 transition">
+          <span class="w-2 h-2 rounded-full bg-amber-900 animate-pulse"></span>
+          <span id="offline-queue-count">0</span> Queued
+        </button>
+
+        <label class="flex items-center gap-2 cursor-pointer select-none bg-black/20 hover:bg-black/30 px-3 py-1.5 rounded-full border border-white/15 transition" title="Simulate poor/offline field connectivity">
+          <span id="network-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+          <span id="network-label" class="text-xs font-semibold hidden sm:inline">Online</span>
+          <input type="checkbox" id="offline-toggle" class="sr-only" onchange="toggleOfflineMode(this.checked)" />
+          <div class="w-8 h-4 bg-white/25 rounded-full relative transition-colors" id="offline-track">
+            <div class="w-3 h-3 bg-white rounded-full absolute top-0.5 left-0.5 transition-transform" id="offline-thumb"></div>
+          </div>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hamburger Slide-Over Drawer -->
+  <div id="hamburger-backdrop" onclick="closeHamburgerMenu()" class="fixed inset-0 z-[9980] bg-black/50 backdrop-blur-sm"></div>
+  <aside id="hamburger-drawer" aria-label="Main Menu" class="fixed top-0 left-0 bottom-0 z-[9985] w-80 max-w-[88vw] bg-brand-navy text-white shadow-2xl flex flex-col border-r border-brand-slateHover">
+    <div class="px-5 py-4 border-b border-white/15 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="drawer-logo-slot"></div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm truncate">GO Response Menu</div>
+          <div id="drawer-user-status" class="text-[11px] text-cyan-200/90 truncate">Guest Responder</div>
+        </div>
+      </div>
+      <button type="button" onclick="closeHamburgerMenu()" class="p-2 rounded-lg hover:bg-white/15 transition cursor-pointer text-lg leading-none" aria-label="Close menu">✕</button>
+    </div>
+
+    <div class="p-4 flex-1 overflow-y-auto space-y-4 text-sm">
+      <div class="rounded-2xl bg-white/10 border border-white/15 p-3 space-y-2">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-200/80">Responder Account</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="closeHamburgerMenu(); openAuthModal('login');" class="px-3 py-2 rounded-xl bg-white text-brand-navy font-bold text-xs hover:bg-brand-ice transition cursor-pointer">
+            🔐 Login
+          </button>
+          <button type="button" onclick="closeHamburgerMenu(); openAuthModal('register');" class="px-3 py-2 rounded-xl bg-cyan-400/20 text-cyan-100 border border-cyan-300/35 font-bold text-xs hover:bg-cyan-400/30 transition cursor-pointer">
+            ✨ Create Account
+          </button>
+        </div>
+        <button id="drawer-logout-btn" type="button" onclick="logoutAccount()" class="hidden w-full px-3 py-1.5 rounded-xl bg-red-500/25 hover:bg-red-500/40 border border-red-300/30 text-red-100 text-xs font-bold transition cursor-pointer">
+          Sign Out
+        </button>
+      </div>
+
+      <div class="space-y-1">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-white/60 px-2 mb-1">Navigation</div>
+        <button type="button" onclick="closeHamburgerMenu(); switchView('report');" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/15 font-semibold flex items-center gap-2.5 transition cursor-pointer">
+          <span>🚨</span> Report Emergency
+        </button>
+        <button type="button" onclick="closeHamburgerMenu(); switchView('command');" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/15 font-semibold flex items-center gap-2.5 transition cursor-pointer">
+          <span>🗺️</span> Command Center
+        </button>
+        <button type="button" onclick="closeHamburgerMenu(); switchView('gallery');" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/15 font-semibold flex items-center gap-2.5 transition cursor-pointer">
+          <span>🖼️</span> Photo Gallery &amp; Albums
+        </button>
+        <button type="button" onclick="closeHamburgerMenu(); switchView('log');" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/15 font-semibold flex items-center gap-2.5 transition cursor-pointer">
+          <span>📋</span> Audit Log
+        </button>
+        <button type="button" onclick="closeHamburgerMenu(); switchView('analytics');" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/15 font-semibold flex items-center gap-2.5 transition cursor-pointer">
+          <span>📊</span> Analytics &amp; Charts
+        </button>
+      </div>
+    </div>
+
+    <div class="p-4 border-t border-white/15 bg-black/25 flex items-center gap-3">
+      <div id="drawer-footer-logo-slot"></div>
+      <div class="min-w-0">
+        <div class="text-xs font-extrabold tracking-wide text-cyan-200">LepVision</div>
+        <div class="text-[10px] text-white/75 truncate">Marinduque Smart LGU &amp; Field Suite</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 flex flex-col">
+
+    <!-- MODE 1: CITIZEN / FIELD REPORT SCREEN -->
+    <section id="view-report" class="flex-1 flex items-start justify-center p-0 sm:p-6 md:p-8">
+      <div class="w-full max-w-[480px] bg-white sm:rounded-3xl sm:shadow-xl sm:border sm:border-brand-border overflow-hidden flex flex-col min-h-[calc(100vh-4rem)] sm:min-h-0">
+
+        <div class="bg-brand-navy text-white px-5 py-4 flex items-center gap-4 border-b border-brand-slateHover">
+          <button type="button" onclick="switchView('command')" class="p-1.5 -ml-1.5 rounded-full hover:bg-white/15 transition" title="Go to Command Center Map">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+          </button>
+          <h2 class="text-xl font-bold tracking-tight">What is the emergency?</h2>
+        </div>
+
+        <form id="report-form" onsubmit="submitIncidentReport(event)" class="p-5 flex-1 flex flex-col gap-5 bg-brand-canvas">
+          <div id="category-grid" class="grid grid-cols-3 gap-3"></div>
+
+          <div class="flex flex-col">
+            <textarea
+              id="report-remarks"
+              maxlength="300"
+              rows="4"
+              oninput="updateRemarksCounter(this)"
+              placeholder="Remarks (optional)"
+              class="w-full rounded-xl bg-brand-ice border border-brand-border focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20 p-4 text-base text-brand-ink placeholder-brand-muted/90 font-medium resize-none outline-none transition"
+            ></textarea>
+            <div class="flex justify-between items-center mt-1.5 px-1">
+              <span class="text-[11px] text-brand-muted">Include landmarks, injuries, or access notes</span>
+              <span id="remarks-counter" class="text-xs font-semibold text-brand-ink">0/300</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-brand-border p-3.5 shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-brand-navy flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
+                </svg>
+                Marinduque LGU Tag
+              </span>
+              <select id="report-tier" class="text-[11px] font-semibold bg-brand-ice text-brand-navy px-2 py-0.5 rounded-lg border border-brand-border outline-none">
+                <option value="Barangay">Tier: Barangay</option>
+                <option value="Municipal">Tier: Municipal</option>
+                <option value="Capital">Tier: Provincial Capital</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] font-semibold text-brand-muted uppercase mb-1">Municipality</label>
+                <select id="report-municipality" onchange="handleMunicipalityChange()" class="w-full text-xs font-medium bg-brand-canvas border border-brand-border rounded-lg px-2 py-1.5 outline-none focus:border-brand-navy"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-brand-muted uppercase mb-1">Barangay</label>
+                <select id="report-barangay" onchange="handleBarangayChange()" class="w-full text-xs font-medium bg-brand-canvas border border-brand-border rounded-lg px-2 py-1.5 outline-none focus:border-brand-navy"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-brand-muted uppercase mb-1">Province / District</label>
+                <select id="report-province" class="w-full text-xs font-medium bg-brand-canvas border border-brand-border rounded-lg px-2 py-1.5 outline-none focus:border-brand-navy">
+                  <option value="Marinduque">Marinduque (Lone)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- GOOGLE DRIVE PHOTO UPLOADER (STEP 1 & STEP 2) -->
+          <div class="drive-card">
+            <div id="uploadStep">
+              <h3 class="text-sm font-bold text-brand-navy mb-2">1. Save Photo Directly to Google Drive</h3>
+              <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-brand-border file:bg-brand-ice file:text-brand-navy file:font-bold hover:file:bg-brand-navy hover:file:text-white file:transition" />
+              <img id="photoPreview" class="drive-preview" alt="Selected photo preview" hidden />
+              <button id="goToLabelBtn" type="button" class="drive-btn drive-btn-primary" hidden>
+                Next: Choose Label &rarr;
+              </button>
+            </div>
+
+            <div id="labelStep" hidden>
+              <h3 class="text-sm font-bold text-brand-navy mb-1">2. Choose Photo Label</h3>
+              <p class="text-[11px] text-brand-muted mb-2">
+                The photo will be saved inside the matching folder in Google Drive and logged to the spreadsheet.
+              </p>
+
+              <div id="labelGrid" class="label-grid"></div>
+
+              <label for="notesInput" class="block text-xs font-bold text-brand-ink">Notes (optional)</label>
+              <textarea id="notesInput" class="drive-textarea" rows="3" placeholder="Location, landmark, or brief incident details..."></textarea>
+
+              <button id="saveBtn" type="button" class="drive-btn drive-btn-primary">Save Photo to Google Drive</button>
+              <button id="backBtn" type="button" class="drive-btn drive-btn-secondary">&larr; Back</button>
+            </div>
+
+            <div id="statusBox" class="drive-status" hidden></div>
+          </div>
+
+          <!-- GPS & Local Attachment Controls -->
+          <div class="flex flex-col gap-2 px-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-sm font-bold text-brand-ink tracking-tight">
+                <svg class="w-4 h-4 text-brand-navy flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/>
+                </svg>
+                <span id="gps-display">LAT 13.44640, LNG 121.84150 (±15 m)</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <input
+                  type="file"
+                  id="report-photos-input"
+                  accept="image/*"
+                  capture="environment"
+                  multiple
+                  class="hidden"
+                  onchange="handlePhotoUpload(event)"
+                />
+                <button type="button" onclick="document.getElementById('report-photos-input').click()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-brand-navy text-white border border-brand-navy hover:bg-brand-navyDark transition flex items-center gap-1 shadow-sm">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  Attach Photos
+                  <span id="photo-count-pill" class="hidden ml-0.5 px-1.5 py-0 rounded-full bg-white text-brand-navy text-[10px] font-bold">0</span>
+                </button>
+                <button id="locate-me-btn" type="button" onclick="locateUserGPS()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-brand-ice text-brand-navy border border-brand-border hover:bg-brand-slateHover hover:text-white transition cursor-pointer">
+                  Locate Me
+                </button>
+                <button type="button" onclick="enableMapPickMode()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white text-brand-ink border border-brand-border hover:bg-brand-ice transition cursor-pointer">
+                  Pick on Map
+                </button>
+              </div>
+            </div>
+
+            <div id="photo-preview-container" class="hidden flex flex-wrap gap-2 pt-1"></div>
+          </div>
+
+          <button
+            id="send-report-btn"
+            type="submit"
+            class="w-full py-4 px-6 rounded-full bg-brand-navy hover:bg-brand-navyDark active:scale-[0.99] text-white font-bold text-base tracking-wide shadow-lg shadow-brand-navy/25 flex items-center justify-center gap-2.5 transition cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+            </svg>
+            SEND REPORT
+          </button>
+
+          <p class="text-xs font-bold text-brand-ink leading-snug text-center sm:text-left px-1">
+            Your report sends as soon as you have a connection. You can close the app — it keeps trying.
+          </p>
+
+          <div id="offline-banner-report" class="hidden rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-xs text-amber-900 font-medium flex items-center gap-2">
+            <span class="text-base">📡</span>
+            <span><strong>Offline Simulation Active:</strong> Submitted reports will be queued locally and auto-synced when you switch back online.</span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- MODE 2: LGU COMMAND CENTER & INCIDENT LOCATOR DASHBOARD -->
+    <section id="view-command" class="hidden flex-1 flex flex-col lg:h-[calc(100vh-4rem)] overflow-hidden">
+      <div class="bg-white border-b border-brand-border px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="tier-filters">
+          <button type="button" onclick="setTierFilter('All')" data-tier="All" class="tier-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-navy text-white transition flex items-center gap-1.5">
+            All <span id="count-tier-All" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">0</span>
+          </button>
+          <button type="button" onclick="setTierFilter('Barangay')" data-tier="Barangay" class="tier-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-canvas text-brand-ink border border-brand-border hover:bg-brand-ice transition flex items-center gap-1.5">
+            Barangay <span id="count-tier-Barangay" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[10px]">0</span>
+          </button>
+          <button type="button" onclick="setTierFilter('Municipal')" data-tier="Municipal" class="tier-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-canvas text-brand-ink border border-brand-border hover:bg-brand-ice transition flex items-center gap-1.5">
+            Municipal <span id="count-tier-Municipal" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[10px]">0</span>
+          </button>
+          <button type="button" onclick="setTierFilter('Capital')" data-tier="Capital" class="tier-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-canvas text-brand-ink border border-brand-border hover:bg-brand-ice transition flex items-center gap-1.5">
+            Provincial Capital <span id="count-tier-Capital" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[10px]">0</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs font-semibold">
+          <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+            Pending: <strong id="stat-pending">0</strong>
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+            Dispatched: <strong id="stat-dispatched">0</strong>
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+            Resolved: <strong id="stat-resolved">0</strong>
+          </span>
+        </div>
+      </div>
+
+      <div id="map-pick-banner" class="hidden bg-brand-navy text-white px-4 py-2 text-xs font-semibold flex items-center justify-between">
+        <span>📍 Click anywhere on the Marinduque map to set the incident GPS coordinates.</span>
+        <button type="button" onclick="cancelMapPickMode()" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 transition">Cancel</button>
+      </div>
+
+      <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+        <aside class="w-full lg:w-[390px] xl:w-[420px] bg-brand-canvas border-b lg:border-b-0 lg:border-r border-brand-border flex flex-col max-h-[45vh] lg:max-h-none">
+          <div class="p-3 bg-white border-b border-brand-border relative z-30">
+            <div class="relative">
+              <svg class="w-4 h-4 text-brand-muted absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.5 5.5a7.5 7.5 0 0011.15 11.15z" />
+              </svg>
+              <input
+                id="locator-search"
+                type="text"
+                autocomplete="off"
+                oninput="handleSmartSearchInput()"
+                onfocus="handleSmartSearchInput()"
+                onkeydown="if (event.key === 'Enter') { event.preventDefault(); jumpToCoordinateSearch(); }"
+                placeholder="Search barangay, town, district, ID, or LAT/LNG..."
+                class="w-full pl-9 pr-24 py-2 rounded-xl bg-brand-canvas border border-brand-border text-xs font-medium focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/15 outline-none"
+              />
+              <button
+                id="locator-clear-btn"
+                type="button"
+                onclick="clearSmartSearch()"
+                class="hidden absolute right-16 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-brand-muted hover:bg-slate-200 hover:text-brand-ink text-[11px] font-bold flex items-center justify-center transition"
+                title="Clear search"
+              >✕</button>
+              <button
+                type="button"
+                onclick="jumpToCoordinateSearch()"
+                title="Fly map to typed location or coordinates"
+                class="absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-brand-ice text-brand-navy border border-brand-border text-[10px] font-bold hover:bg-brand-slateHover hover:text-white transition"
+              >
+                LOCATE
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1 mt-2 overflow-x-auto pb-0.5">
+              <button type="button" onclick="quickSearchTown('Boac')" class="flex-shrink-0 px-2 py-0.5 rounded-full bg-brand-canvas border border-brand-border text-[10px] font-semibold hover:bg-brand-ice hover:text-brand-navy transition">Boac</button>
+              <button type="button" onclick="quickSearchTown('Mogpog')" class="flex-shrink-0 px-2 py-0.5 rounded-full bg-brand-canvas border border-brand-border text-[10px] font-semibold hover:bg-brand-ice hover:text-brand-navy transition">Mogpog</button>
+              <button type="button" onclick="quickSearchTown('Santa Cruz')" class="flex-shrink-0 px-2 py-0.5 rounded-full bg-brand-canvas border border-brand-border text-[10px] font-semibold hover:bg-brand-ice hover:text-brand-navy transition">Santa Cruz</button>
+              <button type="button" onclick="quickSearchTown('Torrijos')" class="flex-shrink-0 px-2 py-0.5 rounded-full bg-brand-canvas border border-brand-border text-[10px] font-semibold hover:bg-brand-ice hover:text-brand-navy transition">Torrijos</button>
+              <button type="button" onclick="quickSearchTown('Buenavista')" class="flex-shrink-0 px-2 py-0.5 rounded-full bg-brand-canvas border border-brand-border text-[10px] font-semibold hover:bg-brand-ice hover:text-brand-navy transition">Buenavista</button>
+              <button type="button" onclick="quickSearchTown('Gasan')" class="flex-shrink-0 px-2 py-0.5 rounded-full bg-brand-canvas border border-brand-border text-[10px] font-semibold hover:bg-brand-ice hover:text-brand-navy transition">Gasan</button>
+            </div>
+
+            <div id="search-suggestions" class="hidden absolute left-3 right-3 top-[52px] bg-white rounded-xl border border-brand-border shadow-xl max-h-72 overflow-y-auto z-50 text-xs"></div>
+          </div>
+
+          <div id="incident-list" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+        </aside>
+
+        <div class="flex-1 relative min-h-[380px] lg:min-h-0">
+          <div id="map" class="w-full h-full"></div>
+
+          <div class="absolute top-3 right-3 z-[400] flex flex-col gap-2">
+            <button type="button" onclick="centerMapDefault()" class="bg-white hover:bg-brand-ice text-brand-ink border border-brand-border shadow-md rounded-xl p-2.5 transition" title="Center on Marinduque">
+              <svg class="w-4 h-4 text-brand-navy" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3M3 12h3m12 0h3m-9-4.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9z" />
+              </svg>
+            </button>
+            <button type="button" onclick="fitAllMarkers()" class="bg-white hover:bg-brand-ice text-brand-ink border border-brand-border shadow-md rounded-xl p-2.5 transition" title="Show All Incidents">
+              <svg class="w-4 h-4 text-brand-ink" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="detail-drawer" class="hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:w-[360px] z-[500] bg-white rounded-2xl shadow-2xl border border-brand-border overflow-hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 3: PHOTO GALLERY & ALBUM CLASSIFICATION -->
+    <section id="view-gallery" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+      <div class="bg-white rounded-2xl border border-brand-border shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-brand-border flex flex-wrap items-center justify-between gap-3 bg-brand-canvas">
+          <div>
+            <h2 class="text-lg font-bold text-brand-ink">Incident Photo Gallery &amp; Albums</h2>
+            <p class="text-xs text-brand-muted">Photos are automatically classified and saved into labeled albums by emergency type, town, or LGU tier.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="gallery-group-by" onchange="activeAlbumFilter = 'All'; renderGalleryView();" class="text-xs font-semibold bg-white border border-brand-border rounded-xl px-3 py-2 outline-none focus:border-brand-navy">
+              <option value="category">Group by: Emergency Type</option>
+              <option value="municipality">Group by: Town / Municipality</option>
+              <option value="tier">Group by: LGU Tier</option>
+            </select>
+            <button type="button" onclick="openGalleryQuickUpload()" class="px-3.5 py-2 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <span>➕</span> Add Photo to Album
+            </button>
+          </div>
+        </div>
+
+        <div id="gallery-album-tabs" class="px-5 py-3 border-b border-brand-border bg-white flex items-center gap-2 overflow-x-auto"></div>
+        <div id="gallery-grid" class="p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- MODE 4: AUDIT LOG & SYNC HISTORY -->
+    <section id="view-log" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6">
+      <div class="bg-white rounded-2xl border border-brand-border shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-brand-border flex flex-wrap items-center justify-between gap-3 bg-brand-canvas">
+          <div>
+            <h2 class="text-lg font-bold text-brand-ink">Incident Audit &amp; Escalation Log</h2>
+            <p class="text-xs text-brand-muted">Timestamped record of reports, offline syncs, unit dispatches, and LGU tier escalations.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="resetStoredData()" class="px-3 py-2 rounded-xl bg-white border border-brand-border hover:bg-red-50 text-red-700 text-xs font-bold transition">
+              Reset Demo Data
+            </button>
+            <button type="button" onclick="exportAuditCSV()" class="px-3.5 py-2 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <span>⬇️</span> Export CSV
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-brand-ice text-[11px] uppercase tracking-wider text-brand-navy border-b border-brand-border">
+                <th class="px-4 py-3 font-bold">Timestamp</th>
+                <th class="px-4 py-3 font-bold">Incident ID</th>
+                <th class="px-4 py-3 font-bold">Action</th>
+                <th class="px-4 py-3 font-bold">Details</th>
+              </tr>
+            </thead>
+            <tbody id="audit-log-body" class="divide-y divide-brand-border text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 5: CSV & INCIDENT ANALYTICS -->
+    <section id="view-analytics" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+      <div class="bg-white rounded-2xl border border-brand-border shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-brand-border flex flex-wrap items-center justify-between gap-3 bg-brand-canvas">
+          <div>
+            <h2 class="text-lg font-bold text-brand-ink">Incident Report Analytics</h2>
+            <p class="text-xs text-brand-muted">Rank the most and least reported towns and barangays from live incidents or an uploaded CSV file.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="analytics-csv-input" type="file" accept=".csv,text/csv" class="hidden" onchange="handleAnalyticsCSVUpload(event)" />
+            <button type="button" onclick="document.getElementById('analytics-csv-input').click()" class="px-3.5 py-2 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <span>📂</span> Upload CSV Report
+            </button>
+            <button type="button" onclick="analyzeLiveIncidents()" class="px-3.5 py-2 rounded-xl bg-brand-ice hover:bg-brand-slateHover hover:text-white text-brand-navy border border-brand-border text-xs font-bold transition">
+              Analyze Live Data
+            </button>
+            <button type="button" onclick="exportIncidentsCSV()" class="px-3.5 py-2 rounded-xl bg-white border border-brand-border hover:bg-brand-ice text-brand-ink text-xs font-bold transition">
+              ⬇️ Export Incidents CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="px-5 py-2.5 bg-brand-ice/60 border-b border-brand-border flex items-center justify-between text-xs">
+          <span id="analytics-source-label" class="font-semibold text-brand-navy">Source: Live Incident Reports</span>
+          <span id="analytics-total-label" class="font-mono font-bold text-brand-ink">Total: 0 incidents</span>
+        </div>
+
+        <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-4 rounded-2xl border border-red-200 bg-red-50/70">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-red-700">Most Incidents (Town)</div>
+            <div id="kpi-most-town" class="text-lg font-extrabold text-red-950 mt-1">—</div>
+            <div id="kpi-most-town-count" class="text-xs font-semibold text-red-800 mt-0.5">0 reports</div>
+          </div>
+          <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/70">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Least Incidents (Town)</div>
+            <div id="kpi-least-town" class="text-lg font-extrabold text-emerald-950 mt-1">—</div>
+            <div id="kpi-least-town-count" class="text-xs font-semibold text-emerald-800 mt-0.5">0 reports</div>
+          </div>
+          <div class="p-4 rounded-2xl border border-orange-200 bg-orange-50/70">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-orange-700">Most Incidents (Barangay)</div>
+            <div id="kpi-most-brgy" class="text-base font-extrabold text-orange-950 mt-1 truncate">—</div>
+            <div id="kpi-most-brgy-count" class="text-xs font-semibold text-orange-800 mt-0.5">0 reports</div>
+          </div>
+          <div class="p-4 rounded-2xl border border-sky-200 bg-sky-50/70">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-sky-700">Least Incidents (Barangay)</div>
+            <div id="kpi-least-brgy" class="text-base font-extrabold text-sky-950 mt-1 truncate">—</div>
+            <div id="kpi-least-brgy-count" class="text-xs font-semibold text-sky-800 mt-0.5">0 reports</div>
+          </div>
+        </div>
+
+        <div class="px-5 pb-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-brand-border bg-brand-canvas p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-brand-navy mb-3">Incidents by Town / Municipality</h3>
+            <div id="analytics-town-bars" class="space-y-2.5 text-xs"></div>
+          </div>
+          <div class="rounded-2xl border border-brand-border bg-brand-canvas p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-brand-navy mb-3">Incidents by Barangay</h3>
+            <div id="analytics-brgy-bars" class="space-y-2.5 text-xs max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <div class="px-5 pb-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-brand-border bg-white p-4 shadow-sm">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-brand-navy mb-3">Chart: Incidents by Town / Municipality</h3>
+            <div class="relative h-64">
+              <canvas id="analytics-town-chart"></canvas>
+            </div>
+          </div>
+          <div class="rounded-2xl border border-brand-border bg-white p-4 shadow-sm">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-brand-navy mb-3">Chart: Incidents by Emergency Type</h3>
+            <div class="relative h-64 flex items-center justify-center">
+              <canvas id="analytics-type-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-brand-navy text-white border-t border-brand-slateHover">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="footer-logo-slot"></div>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold tracking-wide text-cyan-200 leading-tight">LepVision</div>
+          <div class="text-[11px] text-white/80 truncate">GO Response • Marinduque LGU Incident Locator &amp; Command Center</div>
+        </div>
+      </div>
+      <div class="text-[11px] text-white/75 flex items-center gap-3">
+        <span id="footer-account-badge" class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 font-semibold">Guest Mode</span>
+        <button type="button" onclick="openAuthModal('login')" class="underline hover:text-cyan-200 font-semibold">Account / Login</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden sticky bottom-0 z-50 bg-white border-t border-brand-border grid grid-cols-5 py-1.5 shadow-[0_-4px_12px_rgba(11,19,43,0.06)]">
+    <button id="mob-nav-report" type="button" onclick="switchView('report')" class="flex flex-col items-center gap-0.5 py-1 text-brand-navy font-bold text-[10px]">
+      <span class="text-base leading-none">🚨</span><span>Report</span>
+    </button>
+    <button id="mob-nav-command" type="button" onclick="switchView('command')" class="flex flex-col items-center gap-0.5 py-1 text-brand-muted font-semibold text-[10px]">
+      <span class="text-base leading-none">🗺️</span><span>Locator</span>
+    </button>
+    <button id="mob-nav-gallery" type="button" onclick="switchView('gallery')" class="flex flex-col items-center gap-0.5 py-1 text-brand-muted font-semibold text-[10px]">
+      <span class="text-base leading-none">🖼️</span><span>Gallery</span>
+    </button>
+    <button id="mob-nav-log" type="button" onclick="switchView('log')" class="flex flex-col items-center gap-0.5 py-1 text-brand-muted font-semibold text-[10px]">
+      <span class="text-base leading-none">📋</span><span>Audit</span>
+    </button>
+    <button id="mob-nav-analytics" type="button" onclick="switchView('analytics')" class="flex flex-col items-center gap-0.5 py-1 text-brand-muted font-semibold text-[10px]">
+      <span class="text-base leading-none">📊</span><span>Stats</span>
+    </button>
+  </nav>
+
+  <!-- Account Login / Create Account Modal -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-[9993] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-brand-border overflow-hidden">
+      <div class="bg-brand-navy text-white px-5 py-3.5 flex items-center justify-between border-b border-brand-slateHover">
+        <div class="flex items-center gap-2.5">
+          <div id="auth-logo-slot"></div>
+          <h3 id="auth-modal-title" class="font-bold text-sm">LGU Responder Login</h3>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="p-1 rounded-lg hover:bg-white/15">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 bg-brand-canvas border-b border-brand-border p-1 gap-1 text-xs font-bold">
+        <button id="auth-tab-login" type="button" onclick="setAuthMode('login')" class="py-2 rounded-xl bg-brand-navy text-white transition">Login</button>
+        <button id="auth-tab-register" type="button" onclick="setAuthMode('register')" class="py-2 rounded-xl text-brand-ink hover:bg-brand-ice transition">Create Account</button>
+      </div>
+
+      <form id="auth-login-form" onsubmit="handleLoginSubmit(event)" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">Email Address</label>
+          <input id="login-email" type="email" required placeholder="responder@marinduque.gov.ph" class="w-full rounded-xl border border-brand-border bg-brand-canvas px-3 py-2.5 outline-none focus:border-brand-navy" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••" class="w-full rounded-xl border border-brand-border bg-brand-canvas px-3 py-2.5 outline-none focus:border-brand-navy" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white font-bold text-sm transition shadow-sm">
+          Sign In to GO Response
+        </button>
+      </form>
+
+      <form id="auth-register-form" onsubmit="handleRegisterSubmit(event)" class="hidden p-5 space-y-3 text-xs">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">Full Name</label>
+          <input id="reg-name" type="text" required placeholder="e.g., Juan Dela Cruz" class="w-full rounded-xl border border-brand-border bg-brand-canvas px-3 py-2 outline-none focus:border-brand-navy" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">Email Address</label>
+          <input id="reg-email" type="email" required placeholder="responder@marinduque.gov.ph" class="w-full rounded-xl border border-brand-border bg-brand-canvas px-3 py-2 outline-none focus:border-brand-navy" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">Municipality</label>
+            <select id="reg-town" class="w-full rounded-xl border border-brand-border bg-brand-canvas px-2.5 py-2 font-semibold outline-none focus:border-brand-navy">
+              <option value="Boac">Boac</option>
+              <option value="Mogpog">Mogpog</option>
+              <option value="Santa Cruz">Santa Cruz</option>
+              <option value="Torrijos">Torrijos</option>
+              <option value="Buenavista">Buenavista</option>
+              <option value="Gasan">Gasan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">LGU Tier</label>
+            <select id="reg-tier" class="w-full rounded-xl border border-brand-border bg-brand-canvas px-2.5 py-2 font-semibold outline-none focus:border-brand-navy">
+              <option value="Barangay">Barangay</option>
+              <option value="Municipal">Municipal</option>
+              <option value="Capital">Provincial Capital</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">Password</label>
+          <input id="reg-password" type="password" minlength="6" required placeholder="At least 6 characters" class="w-full rounded-xl border border-brand-border bg-brand-canvas px-3 py-2 outline-none focus:border-brand-navy" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white font-bold text-sm transition shadow-sm">
+          Create Responder Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Offline Queue Modal -->
+  <div id="queue-modal" class="hidden fixed inset-0 z-[9990] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-brand-border overflow-hidden">
+      <div class="bg-brand-navy text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-bold text-sm">Offline Sync Queue</h3>
+        <button type="button" onclick="closeQueueModal()" class="p-1 rounded-lg hover:bg-white/15">✕</button>
+      </div>
+      <div id="queue-modal-list" class="p-4 space-y-2 max-h-80 overflow-y-auto text-xs"></div>
+      <div class="px-4 py-3 bg-brand-canvas border-t border-brand-border flex justify-between items-center">
+        <span class="text-[11px] text-brand-muted">Auto-syncs when online</span>
+        <button type="button" onclick="forceSyncQueue()" class="px-3 py-1.5 rounded-lg bg-brand-navy text-white text-xs font-bold hover:bg-brand-navyDark transition">Sync Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Upload to Classified Album Modal -->
+  <div id="gallery-upload-modal" class="hidden fixed inset-0 z-[9992] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-brand-border overflow-hidden">
+      <div class="bg-brand-navy text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-bold text-sm">Save Photo to Classified Album</h3>
+        <button type="button" onclick="closeGalleryQuickUpload()" class="p-1 rounded-lg hover:bg-white/15">✕</button>
+      </div>
+      <form onsubmit="saveQuickGalleryPhoto(event)" class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">Album Classification Label</label>
+          <select id="quick-photo-category" class="w-full rounded-lg border border-brand-border bg-brand-canvas px-2.5 py-2 font-semibold outline-none focus:border-brand-navy">
+            <option value="Accident">🚗 Accident</option>
+            <option value="Bomb Threat">💣 Bomb Threat</option>
+            <option value="Crime">🚨 Crime</option>
+            <option value="Earthquake">🌍 Earthquake</option>
+            <option value="Fire">🔥 Fire</option>
+            <option value="Flood">🌊 Flood</option>
+            <option value="Landslide">⛰️ Landslide</option>
+            <option value="Medical">🚑 Medical</option>
+            <option value="Other">❗ Other</option>
+            <option value="Rescue">🆘 Rescue</option>
+            <option value="Road Clearing">🚧 Road Clearing</option>
+            <option value="Storm Surge">🌀 Storm Surge</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">Town / Municipality</label>
+            <select id="quick-photo-town" class="w-full rounded-lg border border-brand-border bg-brand-canvas px-2.5 py-2 font-semibold outline-none focus:border-brand-navy">
+              <option value="Boac">Boac</option>
+              <option value="Mogpog">Mogpog</option>
+              <option value="Santa Cruz">Santa Cruz</option>
+              <option value="Torrijos">Torrijos</option>
+              <option value="Buenavista">Buenavista</option>
+              <option value="Gasan">Gasan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">LGU Tier</label>
+            <select id="quick-photo-tier" class="w-full rounded-lg border border-brand-border bg-brand-canvas px-2.5 py-2 font-semibold outline-none focus:border-brand-navy">
+              <option value="Barangay">Barangay</option>
+              <option value="Municipal">Municipal</option>
+              <option value="Capital">Provincial Capital</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">Caption / Label Note</label>
+          <input id="quick-photo-note" type="text" placeholder="e.g., Road obstruction near public market" class="w-full rounded-lg border border-brand-border bg-brand-canvas px-2.5 py-2 outline-none focus:border-brand-navy" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">Select Photo</label>
+          <input id="quick-photo-file" type="file" accept="image/*" required class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-brand-border file:bg-brand-ice file:text-brand-navy file:font-bold hover:file:bg-brand-navy hover:file:text-white file:transition" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeGalleryQuickUpload()" class="px-3 py-2 rounded-lg border border-brand-border font-semibold hover:bg-brand-ice">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-brand-navy text-white font-bold hover:bg-brand-navyDark transition">Save to Album</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="photo-lightbox" onclick="closePhotoLightbox()" class="hidden fixed inset-0 z-[9995] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <img id="photo-lightbox-img" src="" alt="Incident attachment" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl border-2 border-white/20" />
+  </div>
+
+  <script>
+    var CFG = {
+  email: 'montellanojerwin@gmail.com',
+  phone: '+639692298432',
+  endpoint: 'https://script.google.com/macros/s/AKfycbw8yOlzyshLRdrw5nvqiNKnpNuxsZXcWYwLZGPaMqHTLTIKH46aNNgo1FiDkBtMbdo1/exec'
+}; // endpoint: Google Apps Script Web App (/exec) URL
+
+function sendToBackend(action, payload) {
+  // 1. Inside Google Apps Script /exec iframe -> use native RPC
+  if (isGAS()) {
+    return new Promise((resolve, reject) => {
+      const runner = google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(reject);
+
+      if (action === 'saveIncident') runner.saveIncidentToSheet(payload);
+      else if (action === 'savePhoto') runner.savePhotoToDrive(payload);
+      else if (action === 'auditLog') runner.appendAuditLog(payload.id, payload.logAction, payload.detail);
+      else reject(new Error('Unknown action: ' + action));
+    });
+  }
+
+  // 2. Outside Apps Script (local file / GitHub Pages / custom domain) -> POST to /exec
+  if (!CFG.endpoint) {
+    return Promise.reject(new Error('No CFG.endpoint URL configured.'));
+  }
+
+  return fetch(CFG.endpoint, {
+    method: 'POST',
+    mode: 'no-cors', // Required for Apps Script /exec from browser
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: action,
+      contactEmail: CFG.email,
+      contactPhone: CFG.phone,
+      payload: payload
+    })
+  }).then(() => ({ ok: true, mode: 'endpoint', fileName: payload.fileName || '', label: payload.label || CFG.endpoint }));
+}
+
+    // ======================================================
+    // 0. EMBLEM SVG HELPER
+    // ======================================================
+
+    function createLepVisionSvg(size = 40) {
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('width', size);
+      svg.setAttribute('height', size);
+      svg.setAttribute('viewBox', '0 0 100 100');
+      svg.setAttribute('class', 'rounded-full bg-slate-950 border border-cyan-300/60 flex-shrink-0');
+      svg.innerHTML = `
+        <circle cx="50" cy="50" r="45" fill="none" stroke="#67e8f9" stroke-width="6" stroke-dasharray="180 30" />
+        <path d="M50 24 L50 76" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" />
+        <path d="M48 45 C24 20, 14 42, 32 54 C16 62, 26 80, 48 62 Z" fill="#cbd5e1" />
+        <path d="M52 45 C76 20, 86 42, 68 54 C84 62, 74 80, 52 62 Z" fill="#7dd3fc" />
+      `;
+      return svg;
+    }
+
+    function mountLogos() {
+      const slots = [
+        ['drawer-logo-slot', 40],
+        ['drawer-footer-logo-slot', 44],
+        ['footer-logo-slot', 44],
+        ['auth-logo-slot', 32]
+      ];
+      slots.forEach(([id, sz]) => {
+        const el = document.getElementById(id);
+        if (el) el.appendChild(createLepVisionSvg(sz));
+      });
+    }
+
+    // ======================================================
+    // 1. MARINDUQUE DATASET (Injected from Code.gs or fallback)
+    // ======================================================
+    const FALLBACK_BARANGAYS = {
+      province: "Marinduque",
+      district: "Lone Legislative District of Marinduque",
+      center: { lat: 13.3946, lng: 121.9771 },
+      towns: {
+        "Boac": { zip: "4900", isCapital: true, center: { lat: 13.4463, lng: 121.8400 }, barangays: [
+          { name: "Isok I (Poblacion)", lat: 13.4464, lng: 121.8415 },
+          { name: "Isok II (Poblacion)", lat: 13.4472, lng: 121.8432 },
+          { name: "Malusak (Poblacion)", lat: 13.4451, lng: 121.8390 },
+          { name: "Mataas na Bayan (Poblacion)", lat: 13.4480, lng: 121.8402 },
+          { name: "Murallon (Poblacion)", lat: 13.4442, lng: 121.8418 },
+          { name: "Bantad", lat: 13.4552, lng: 121.8258 },
+          { name: "Laylay", lat: 13.4385, lng: 121.8180 },
+          { name: "Cawit", lat: 13.3910, lng: 121.8365 }
+        ]},
+        "Mogpog": { zip: "4901", isCapital: false, center: { lat: 13.4753, lng: 121.8600 }, barangays: [
+          { name: "Market Site (Poblacion)", lat: 13.4753, lng: 121.8600 },
+          { name: "Balanacan", lat: 13.5320, lng: 121.8680 },
+          { name: "Argao", lat: 13.5160, lng: 121.8560 },
+          { name: "Capayang", lat: 13.4885, lng: 121.8420 }
+        ]},
+        "Santa Cruz": { zip: "4902", isCapital: false, center: { lat: 13.4767, lng: 122.0279 }, barangays: [
+          { name: "Bagong Silang Poblacion", lat: 13.4767, lng: 122.0279 },
+          { name: "Maniwaya", lat: 13.5380, lng: 122.1180 },
+          { name: "Mongpong", lat: 13.5220, lng: 122.1420 },
+          { name: "Polo", lat: 13.5160, lng: 122.1040 }
+        ]},
+        "Torrijos": { zip: "4903", isCapital: false, center: { lat: 13.3217, lng: 122.0835 }, barangays: [
+          { name: "Poblacion", lat: 13.3217, lng: 122.0835 },
+          { name: "Poctoy", lat: 13.3320, lng: 122.0940 },
+          { name: "Bonliw", lat: 13.2890, lng: 122.0550 }
+        ]},
+        "Buenavista": { zip: "4904", isCapital: false, center: { lat: 13.2554, lng: 121.9437 }, barangays: [
+          { name: "Barangay I (Poblacion)", lat: 13.2554, lng: 121.9437 },
+          { name: "Bagacay", lat: 13.2680, lng: 121.9580 },
+          { name: "Yook", lat: 13.2320, lng: 122.0080 }
+        ]},
+        "Gasan": { zip: "4905", isCapital: false, center: { lat: 13.3263, lng: 121.8467 }, barangays: [
+          { name: "Barangay I (Poblacion)", lat: 13.3263, lng: 121.8467 },
+          { name: "Pinggan", lat: 13.2850, lng: 121.8980 },
+          { name: "Bognuyan", lat: 13.3610, lng: 121.8480 }
+        ]}
+      }
+    };
+
+    const MARINDUQUE_BARANGAYS = (function () {
+      try {
+        const injected = <?!= marinduqueBarangaysJson ?>;
+        return (injected && injected.towns) ? injected : FALLBACK_BARANGAYS;
+      } catch (_) {
+        return FALLBACK_BARANGAYS;
+      }
+    })();
+
+    // Emergency categories (alphabetical). Ids must match ALLOWED_LABELS in Code.gs.
+    const CATEGORIES = [
+      { id: 'Accident',      icon: '🚗', color: '#ea580c', bg: '#ffedd5', label: 'Accident' },
+      { id: 'Bomb Threat',   icon: '💣', color: '#4c1d95', bg: '#ede9fe', label: 'Bomb Threat' },
+      { id: 'Crime',         icon: '🚨', color: '#dc2626', bg: '#fee2e2', label: 'Crime' },
+      { id: 'Earthquake',    icon: '🌍', color: '#92400e', bg: '#fef3c7', label: 'Earthquake' },
+      { id: 'Fire',          icon: '🔥', color: '#b91c1c', bg: '#fef2f2', label: 'Fire' },
+      { id: 'Flood',         icon: '🌊', color: '#0284c7', bg: '#e0f2fe', label: 'Flood' },
+      { id: 'Landslide',     icon: '⛰️', color: '#78350f', bg: '#fde68a', label: 'Landslide' },
+      { id: 'Medical',       icon: '🚑', color: '#1C2541', bg: '#EBF1F8', label: 'Medical' },
+      { id: 'Other',         icon: '❗', color: '#475569', bg: '#f1f5f9', label: 'Other' },
+      { id: 'Rescue',        icon: '🆘', color: '#1d4ed8', bg: '#dbeafe', label: 'Rescue' },
+      { id: 'Road Clearing', icon: '🚧', color: '#854d0e', bg: '#fef9c3', label: 'Road Clearing' },
+      { id: 'Storm Surge',   icon: '🌀', color: '#0e7490', bg: '#cffafe', label: 'Storm Surge' },
+    ];
+
+    // Fallback category used when an incident type is unknown
+    const DEFAULT_CAT = CATEGORIES.find(c => c.id === 'Other');
+
+    const RESPONSE_UNITS = ['BDRRMO', 'MDRRMO', 'PDRRMO Marinduque', 'PNP', 'BFP', 'EMS / Rescue', 'Barangay Tanod'];
+    const STATUS_FLOW = ['Pending', 'Dispatched', 'On Scene', 'Resolved'];
+
+    const STATUS_BADGE = {
+      'Pending':    'bg-amber-100 text-amber-800 border-amber-200',
+      'Dispatched': 'bg-blue-100 text-blue-800 border-blue-200',
+      'On Scene':   'bg-purple-100 text-purple-800 border-purple-200',
+      'Resolved':   'bg-emerald-100 text-emerald-800 border-emerald-200',
+    };
+
+    const STORAGE_KEY = 'go_response_marinduque_v2';
+
+    const DEFAULT_INCIDENTS = [
+      { id: 'INC-2026-0101', type: 'Medical', lat: 13.4464, lng: 121.8415, accuracy: 15, remarks: 'Elderly resident collapsed near Boac public market gate.', barangay: 'Isok I (Poblacion)', municipality: 'Boac', province: 'Marinduque', tier: 'Capital', status: 'Pending', unit: 'PDRRMO Marinduque', timestamp: '2026-12-28 05:58:12', photos: [] },
+      { id: 'INC-2026-0102', type: 'Accident', lat: 13.5320, lng: 121.8680, accuracy: 20, remarks: 'Two-motorcycle collision along Balanacan Port access road.', barangay: 'Balanacan', municipality: 'Mogpog', province: 'Marinduque', tier: 'Municipal', status: 'Dispatched', unit: 'MDRRMO', timestamp: '2026-12-28 05:45:05', photos: [] },
+      { id: 'INC-2026-0103', type: 'Fire', lat: 13.4767, lng: 122.0279, accuracy: 18, remarks: 'Commercial stall electrical fire contained near Santa Cruz plaza.', barangay: 'Bagong Silang Poblacion', municipality: 'Santa Cruz', province: 'Marinduque', tier: 'Municipal', status: 'On Scene', unit: 'BFP', timestamp: '2026-12-28 05:20:44', photos: [] },
+      { id: 'INC-2026-0104', type: 'Flood', lat: 13.3320, lng: 122.0940, accuracy: 25, remarks: 'High-tide seawater surge near Poctoy junction.', barangay: 'Poctoy', municipality: 'Torrijos', province: 'Marinduque', tier: 'Barangay', status: 'Pending', unit: 'BDRRMO', timestamp: '2026-12-28 05:05:19', photos: [] },
+      { id: 'INC-2026-0105', type: 'Other', lat: 13.2680, lng: 121.9580, accuracy: 30, remarks: 'Fallen tree obstructing national road lane in Brgy. Bagacay.', barangay: 'Bagacay', municipality: 'Buenavista', province: 'Marinduque', tier: 'Barangay', status: 'Dispatched', unit: 'Barangay Tanod', timestamp: '2026-12-28 04:51:33', photos: [] },
+      { id: 'INC-2026-0106', type: 'Crime', lat: 13.3263, lng: 121.8467, accuracy: 12, remarks: 'Reported disturbance near Gasan town plaza.', barangay: 'Barangay I (Poblacion)', municipality: 'Gasan', province: 'Marinduque', tier: 'Barangay', status: 'Resolved', unit: 'PNP', timestamp: '2026-12-28 04:10:10', photos: [] }
+    ];
+
+    const DEFAULT_LOGS = [
+      { time: '05:58:12', id: 'INC-2026-0101', action: 'REPORT_RECEIVED', detail: 'Medical report logged at Boac - Isok I (Poblacion) [Capital]' },
+      { time: '05:45:20', id: 'INC-2026-0102', action: 'UNIT_DISPATCHED', detail: 'MDRRMO Mogpog Rescue dispatched to Brgy. Balanacan.' },
+      { time: '05:25:00', id: 'INC-2026-0103', action: 'UNIT_ASSIGNED', detail: 'BFP Santa Cruz responding to Bagong Silang Poblacion.' },
+    ];
+
+    let incidents = JSON.parse(JSON.stringify(DEFAULT_INCIDENTS));
+    let offlineQueue = [];
+    let auditLogs = JSON.parse(JSON.stringify(DEFAULT_LOGS));
+    let galleryPhotos = [];
+    let accounts = [];
+    let currentUser = null;
+
+    let selectedCategory = 'Medical';
+    let currentCoords = { lat: 13.4464, lng: 121.8415, accuracy: 15 };
+    let attachedPhotos = [];
+    let isOffline = false;
+    let activeTierFilter = 'All';
+    let activeAlbumFilter = 'All';
+    let selectedIncidentId = 'INC-2026-0101';
+    let mapPickMode = false;
+
+    let map = null;
+    let markersLayer = null;
+    let accuracyCircle = null;
+    let searchPinMarker = null;
+    let userLocationMarker = null;
+
+    let townChartInstance = null;
+    let typeChartInstance = null;
+
+    function isGAS() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    // ======================================================
+    // 2. PERSISTENCE (localStorage)
+    // ======================================================
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          incidents, offlineQueue, auditLogs, galleryPhotos, accounts, currentUser
+        }));
+      } catch (_) {
+        showToast('Local storage full — keeping new data in memory for this session.', 'warning');
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.incidents) && parsed.incidents.length) incidents = parsed.incidents;
+        if (Array.isArray(parsed.offlineQueue)) offlineQueue = parsed.offlineQueue;
+        if (Array.isArray(parsed.auditLogs) && parsed.auditLogs.length) auditLogs = parsed.auditLogs;
+        if (Array.isArray(parsed.galleryPhotos)) galleryPhotos = parsed.galleryPhotos;
+        if (Array.isArray(parsed.accounts)) accounts = parsed.accounts;
+        if (parsed.currentUser) currentUser = parsed.currentUser;
+        if (incidents[0]) selectedIncidentId = incidents[0].id;
+      } catch (_) {}
+    }
+
+    function resetStoredData() {
+      localStorage.removeItem(STORAGE_KEY);
+      incidents = JSON.parse(JSON.stringify(DEFAULT_INCIDENTS));
+      offlineQueue = [];
+      auditLogs = JSON.parse(JSON.stringify(DEFAULT_LOGS));
+      galleryPhotos = [];
+      accounts = [];
+      currentUser = null;
+      selectedIncidentId = incidents[0].id;
+      syncAuthUI();
+      updateQueueUI();
+      updateCounts();
+      updateGalleryBadge();
+      renderAuditLog();
+      renderCommandCenter();
+      renderGalleryView();
+      analyzeLiveIncidents();
+      showToast('Demo data restored to defaults.', 'info');
+    }
+
+    // ======================================================
+    // 3. HAMBURGER MENU (FIXED)
+    // ======================================================
+    function openHamburgerMenu() {
+      const drawer = document.getElementById('hamburger-drawer');
+      const backdrop = document.getElementById('hamburger-backdrop');
+      const btn = document.getElementById('hamburger-btn');
+      if (!drawer || !backdrop) return;
+      drawer.classList.add('open');
+      backdrop.classList.add('open');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeHamburgerMenu() {
+      const drawer = document.getElementById('hamburger-drawer');
+      const backdrop = document.getElementById('hamburger-backdrop');
+      const btn = document.getElementById('hamburger-btn');
+      if (!drawer || !backdrop) return;
+      drawer.classList.remove('open');
+      backdrop.classList.remove('open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+    }
+
+    function toggleHamburgerMenu() {
+      const drawer = document.getElementById('hamburger-drawer');
+      if (!drawer) return;
+      if (drawer.classList.contains('open')) closeHamburgerMenu();
+      else openHamburgerMenu();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeHamburgerMenu();
+        closeAuthModal();
+        closeQueueModal();
+        closeGalleryQuickUpload();
+        closePhotoLightbox();
+      }
+    });
+
+    // ======================================================
+    // 4. AUTH MODAL
+    // ======================================================
+    function openAuthModal(mode = 'login') {
+      setAuthMode(mode);
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+    function closeAuthModal() {
+      const el = document.getElementById('auth-modal');
+      if (el) el.classList.add('hidden');
+    }
+    function setAuthMode(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('auth-modal-title').textContent = isLogin ? 'LGU Responder Login' : 'Create Responder Account';
+      document.getElementById('auth-login-form').classList.toggle('hidden', !isLogin);
+      document.getElementById('auth-register-form').classList.toggle('hidden', isLogin);
+      document.getElementById('auth-tab-login').className = isLogin
+        ? 'py-2 rounded-xl bg-brand-navy text-white transition'
+        : 'py-2 rounded-xl text-brand-ink hover:bg-brand-ice transition';
+      document.getElementById('auth-tab-register').className = !isLogin
+        ? 'py-2 rounded-xl bg-brand-navy text-white transition'
+        : 'py-2 rounded-xl text-brand-ink hover:bg-brand-ice transition';
+    }
+    function handleRegisterSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const town = document.getElementById('reg-town').value;
+      const tier = document.getElementById('reg-tier').value;
+      const password = document.getElementById('reg-password').value;
+
+      if (accounts.some(a => a.email === email)) {
+        showToast('An account with that email already exists. Please log in.', 'warning');
+        setAuthMode('login');
+        document.getElementById('login-email').value = email;
+        return;
+      }
+      accounts.push({ name, email, town, tier, password });
+      currentUser = { name, email, town, tier };
+      addAuditLog('AUTH', 'ACCOUNT_CREATED', `Created ${tier} responder account for ${name} (${town}).`);
+      saveState(); syncAuthUI(); closeAuthModal(); e.target.reset();
+      showToast(`✨ Account created! Welcome, ${name}.`, 'success');
+    }
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const found = accounts.find(a => a.email === email && a.password === password);
+      currentUser = found
+        ? { name: found.name, email: found.email, town: found.town, tier: found.tier }
+        : { name: email.split('@')[0] || 'Responder', email, town: 'Boac', tier: 'Municipal' };
+      addAuditLog('AUTH', 'LOGIN', `Signed in as ${currentUser.name} (${currentUser.email}).`);
+      saveState(); syncAuthUI(); closeAuthModal(); e.target.reset();
+      showToast(`🔐 Signed in as ${currentUser.name}`, 'success');
+    }
+    function logoutAccount() {
+      if (currentUser) addAuditLog('AUTH', 'LOGOUT', `Signed out ${currentUser.email}.`);
+      currentUser = null;
+      saveState(); syncAuthUI(); closeHamburgerMenu();
+      showToast('Signed out to Guest Mode.', 'info');
+    }
+    function syncAuthUI() {
+      const headerLabel = document.getElementById('header-auth-label');
+      const drawerStatus = document.getElementById('drawer-user-status');
+      const logoutBtn = document.getElementById('drawer-logout-btn');
+      const footerBadge = document.getElementById('footer-account-badge');
+      if (currentUser) {
+        headerLabel.textContent = currentUser.name.split(' ')[0];
+        drawerStatus.textContent = `${currentUser.name} • ${currentUser.town} (${currentUser.tier})`;
+        logoutBtn.classList.remove('hidden');
+        footerBadge.textContent = `${currentUser.name} • ${currentUser.tier}`;
+      } else {
+        headerLabel.textContent = 'Login';
+        drawerStatus.textContent = 'Guest Responder';
+        logoutBtn.classList.add('hidden');
+        footerBadge.textContent = 'Guest Mode';
+      }
+    }
+
+    // ======================================================
+    // 5. INITIALIZATION & CORE APP LOGIC
+    // ======================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      mountLogos();
+      const hb = document.getElementById('hamburger-btn');
+      if (hb) hb.addEventListener('click', toggleHamburgerMenu);
+
+      loadState();
+      syncAuthUI();
+      populateMunicipalities();
+      renderCategoryGrid();
+      updateGPSDisplay();
+      updateQueueUI();
+      updateCounts();
+      updateGalleryBadge();
+      renderAuditLog();
+      analyzeLiveIncidents();
+      initDriveUploader();
+      switchView('report');
+    });
+
+    function populateMunicipalities() {
+      const munSelect = document.getElementById('report-municipality');
+      const townNames = Object.keys(MARINDUQUE_BARANGAYS.towns);
+      munSelect.innerHTML = townNames.map(town => {
+        const isCap = MARINDUQUE_BARANGAYS.towns[town].isCapital;
+        return `<option value="${town}">${town}${isCap ? ' (Capital)' : ''}</option>`;
+      }).join('');
+      handleMunicipalityChange();
+    }
+
+    function handleMunicipalityChange() {
+      const townName = document.getElementById('report-municipality').value;
+      const town = MARINDUQUE_BARANGAYS.towns[townName];
+      const brgySelect = document.getElementById('report-barangay');
+      if (!town) return;
+      brgySelect.innerHTML = town.barangays.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+      handleBarangayChange();
+    }
+
+    function handleBarangayChange() {
+      const townName = document.getElementById('report-municipality').value;
+      const brgyName = document.getElementById('report-barangay').value;
+      const town = MARINDUQUE_BARANGAYS.towns[townName];
+      if (!town) return;
+      const brgy = town.barangays.find(b => b.name === brgyName);
+      if (brgy) {
+        currentCoords = { lat: brgy.lat, lng: brgy.lng, accuracy: 15 };
+        updateGPSDisplay();
+      }
+    }
+
+    function initMapIfNeeded() {
+      if (map) {
+        setTimeout(() => map.invalidateSize(), 150);
+        return;
+      }
+      const c = MARINDUQUE_BARANGAYS.center;
+      map = L.map('map', { zoomControl: true }).setView([c.lat, c.lng], 11);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+
+      map.on('click', (e) => {
+        if (!mapPickMode) return;
+        currentCoords = { lat: Number(e.latlng.lat.toFixed(5)), lng: Number(e.latlng.lng.toFixed(5)), accuracy: 8 };
+        updateGPSDisplay();
+        cancelMapPickMode();
+        switchView('report');
+        showToast(`📍 Coordinates updated to ${currentCoords.lat}, ${currentCoords.lng}`, 'success');
+      });
+      renderCommandCenter();
+    }
+
+    function switchView(view) {
+      ['report', 'command', 'gallery', 'log', 'analytics'].forEach(s => {
+        const sec = document.getElementById(`view-${s}`);
+        if (sec) sec.classList.toggle('hidden', s !== view);
+
+        const btn = document.getElementById(`nav-${s}-btn`);
+        if (btn) {
+          btn.className = s === view
+            ? 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 bg-white text-brand-navy shadow-sm'
+            : 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-white/90 hover:bg-white/10';
+        }
+        const mbtn = document.getElementById(`mob-nav-${s}`);
+        if (mbtn) {
+          mbtn.className = s === view
+            ? 'flex flex-col items-center gap-0.5 py-1 text-brand-navy font-bold text-[10px]'
+            : 'flex flex-col items-center gap-0.5 py-1 text-brand-muted font-semibold text-[10px]';
+        }
+      });
+      if (view === 'command') { initMapIfNeeded(); renderCommandCenter(); }
+      else if (view === 'gallery') renderGalleryView();
+      else if (view === 'log') renderAuditLog();
+      else if (view === 'analytics') analyzeLiveIncidents();
+    }
+
+    // Smaller icons, same 3-column grid, alphabetical order
+    function renderCategoryGrid() {
+      const grid = document.getElementById('category-grid');
+      grid.innerHTML = CATEGORIES.map(cat => {
+        const isSelected = selectedCategory === cat.id;
+        return `
+          <button type="button" onclick="selectCategory('${cat.id}')" class="flex flex-col items-center justify-center py-3 px-2 rounded-2xl border-2 transition active:scale-[0.97] cursor-pointer ${isSelected ? 'bg-brand-ice border-brand-navy shadow-sm' : 'bg-white border-brand-border hover:border-brand-slateHover'}">
+            <span class="w-11 h-11 flex items-center justify-center text-2xl mb-1 leading-none">${cat.icon}</span>
+            <span class="text-xs font-bold text-brand-ink text-center leading-tight">${cat.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(catId) { selectedCategory = catId; renderCategoryGrid(); }
+    function updateRemarksCounter(t) { document.getElementById('remarks-counter').textContent = `${t.value.length}/300`; }
+    function updateGPSDisplay() {
+      document.getElementById('gps-display').textContent = `LAT ${currentCoords.lat.toFixed(5)}, LNG ${currentCoords.lng.toFixed(5)} (±${currentCoords.accuracy} m)`;
+    }
+
+    // ======================================================
+    // 6. LOCATE ME / GPS (FIXED)
+    // ======================================================
+    function locateUserGPS() {
+      const btn = document.getElementById('locate-me-btn');
+      if (!navigator.geolocation) {
+        showToast('Geolocation is not supported by this browser. Use "Pick on Map" instead.', 'error');
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Locating...';
+      }
+
+      const resetBtn = () => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Locate Me';
+        }
+      };
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          currentCoords = {
+            lat: Number(pos.coords.latitude.toFixed(5)),
+            lng: Number(pos.coords.longitude.toFixed(5)),
+            accuracy: Math.round(pos.coords.accuracy || 15)
+          };
+          updateGPSDisplay();
+          resetBtn();
+          showToast(`📍 GPS locked: ${currentCoords.lat}, ${currentCoords.lng} (±${currentCoords.accuracy} m)`, 'success');
+
+          if (map) {
+            if (userLocationMarker) map.removeLayer(userLocationMarker);
+            userLocationMarker = L.circleMarker([currentCoords.lat, currentCoords.lng], {
+              radius: 8, color: '#ffffff', weight: 2, fillColor: '#0284c7', fillOpacity: 1
+            }).addTo(map).bindPopup('<strong>Your Current Location</strong>').openPopup();
+            map.flyTo([currentCoords.lat, currentCoords.lng], 15);
+          }
+        },
+        (err) => {
+          resetBtn();
+          let msg = 'GPS unavailable — using selected barangay coordinates.';
+          if (err.code === 1) msg = 'Location permission denied. Allow location access or use "Pick on Map".';
+          else if (err.code === 2) msg = 'Position unavailable. Check your device GPS signal.';
+          else if (err.code === 3) msg = 'Location request timed out. Try again or use "Pick on Map".';
+          showToast(msg, 'warning');
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    function enableMapPickMode() {
+      mapPickMode = true;
+      switchView('command');
+      document.getElementById('map-pick-banner').classList.remove('hidden');
+    }
+    function cancelMapPickMode() {
+      mapPickMode = false;
+      document.getElementById('map-pick-banner').classList.add('hidden');
+    }
+
+    // ======================================================
+    // 7. ATTACH PHOTOS & LIGHTBOX
+    // ======================================================
+    function handlePhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => { attachedPhotos.push(e.target.result); renderPhotoPreviews(); };
+        reader.readAsDataURL(file);
+      });
+      event.target.value = '';
+      showToast(`📷 ${files.length} photo(s) attached to report.`, 'success');
+    }
+    function removePhoto(index) { attachedPhotos.splice(index, 1); renderPhotoPreviews(); }
+    function renderPhotoPreviews() {
+      const container = document.getElementById('photo-preview-container');
+      const pill = document.getElementById('photo-count-pill');
+      if (attachedPhotos.length === 0) {
+        container.classList.add('hidden'); pill.classList.add('hidden'); container.innerHTML = ''; return;
+      }
+      pill.textContent = attachedPhotos.length; pill.classList.remove('hidden'); container.classList.remove('hidden');
+      container.innerHTML = attachedPhotos.map((src, idx) => `
+        <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-brand-border shadow-sm">
+          <img src="${src}" alt="Attachment ${idx + 1}" class="w-full h-full object-cover cursor-pointer" onclick="openPhotoLightbox('${src}')" />
+          <button type="button" onclick="removePhoto(${idx})" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] font-bold flex items-center justify-center hover:bg-red-600 transition">✕</button>
+        </div>
+      `).join('');
+    }
+    function openPhotoLightbox(src) {
+      document.getElementById('photo-lightbox-img').src = src;
+      document.getElementById('photo-lightbox').classList.remove('hidden');
+    }
+    function closePhotoLightbox() {
+      const el = document.getElementById('photo-lightbox');
+      if (el) el.classList.add('hidden');
+    }
+
+    // ======================================================
+    // 8. SUBMIT INCIDENT REPORT (Syncs to Google Sheets)
+    // ======================================================
+    function submitIncidentReport(e) {
+      e.preventDefault();
+      const remarks = document.getElementById('report-remarks').value.trim();
+      const barangay = document.getElementById('report-barangay').value;
+      const municipality = document.getElementById('report-municipality').value;
+      const province = document.getElementById('report-province').value;
+      const tier = document.getElementById('report-tier').value;
+      const newId = `INC-2026-${String(incidents.length + offlineQueue.length + 101).padStart(4, '0')}`;
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10);
+      const timeStr = now.toTimeString().slice(0, 8);
+      const photosCopy = [...attachedPhotos];
+
+      const report = {
+        id: newId, type: selectedCategory, lat: currentCoords.lat, lng: currentCoords.lng, accuracy: currentCoords.accuracy,
+        remarks: remarks || `${selectedCategory} emergency reported at ${barangay}, ${municipality}.`,
+        barangay, municipality, province, tier, status: 'Pending',
+        unit: tier === 'Capital' ? 'PDRRMO Marinduque' : tier === 'Municipal' ? 'MDRRMO' : 'BDRRMO',
+        timestamp: `${dateStr} ${timeStr}`, photos: photosCopy,
+        reporterEmail: currentUser ? currentUser.email : ''
+      };
+
+      const reporterTag = currentUser ? ` by ${currentUser.name}` : '';
+      if (isOffline) {
+        offlineQueue.push(report);
+        addAuditLog(newId, 'QUEUED_OFFLINE', `Stored offline (${selectedCategory} at ${municipality} - ${barangay}${reporterTag}).`);
+        updateQueueUI(); saveState();
+        showToast(`📡 Saved to Offline Queue (${newId}).`, 'warning');
+      } else {
+        incidents.unshift(report);
+        selectedIncidentId = newId;
+        addAuditLog(newId, 'REPORT_RECEIVED', `${selectedCategory} at ${municipality} - ${barangay} [${tier}]${reporterTag}`);
+        updateCounts(); updateGalleryBadge(); saveState();
+
+        // Also send to Google Sheets via Code.gs if running on /exec
+        if (isGAS()) {
+          google.script.run
+            .withSuccessHandler(() => showToast(`✅ Report ${newId} saved to Google Sheet!`, 'success'))
+            .withFailureHandler((err) => showToast(`Saved locally, Sheet error: ${err.message}`, 'warning'))
+            .saveIncidentToSheet(report);
+        } else {
+          showToast(`✅ Report ${newId} sent!`, 'success');
+        }
+
+        switchView('command');
+        setTimeout(() => focusIncident(newId), 200);
+      }
+
+      document.getElementById('report-remarks').value = '';
+      document.getElementById('remarks-counter').textContent = '0/300';
+      attachedPhotos = [];
+      renderPhotoPreviews();
+    }
+
+    function toggleOfflineMode(checked) {
+      isOffline = checked;
+      document.getElementById('network-dot').className = isOffline ? 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse' : 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+      document.getElementById('network-label').textContent = isOffline ? 'Offline' : 'Online';
+      document.getElementById('offline-thumb').style.transform = isOffline ? 'translateX(16px)' : 'translateX(0)';
+      document.getElementById('offline-banner-report').classList.toggle('hidden', !isOffline);
+      if (!isOffline && offlineQueue.length > 0) forceSyncQueue();
+    }
+
+    function updateQueueUI() {
+      const badge = document.getElementById('offline-queue-badge');
+      document.getElementById('offline-queue-count').textContent = offlineQueue.length;
+      badge.classList.toggle('hidden', offlineQueue.length === 0);
+      badge.classList.toggle('flex', offlineQueue.length > 0);
+    }
+    function showQueueModal() {
+      const list = document.getElementById('queue-modal-list');
+      list.innerHTML = offlineQueue.length === 0 ? '<p class="text-brand-muted text-center py-4">No queued reports.</p>' : offlineQueue.map(r => `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-semibold">${r.id} • ${r.type} (${r.municipality})</div>`).join('');
+      document.getElementById('queue-modal').classList.remove('hidden');
+    }
+    function closeQueueModal() {
+      const el = document.getElementById('queue-modal');
+      if (el) el.classList.add('hidden');
+    }
+    function forceSyncQueue() {
+      if (!offlineQueue.length) return;
+      const count = offlineQueue.length;
+      offlineQueue.forEach(r => {
+        incidents.unshift(r);
+        addAuditLog(r.id, 'OFFLINE_SYNCED', `Synced to ${r.tier}.`);
+        if (isGAS()) {
+          google.script.run.saveIncidentToSheet(r);
+        }
+      });
+      offlineQueue = [];
+      updateQueueUI(); updateCounts(); updateGalleryBadge(); saveState(); closeQueueModal(); renderCommandCenter();
+      showToast(`🔄 Synced ${count} queued report(s)!`, 'success');
+    }
+
+    // ======================================================
+    // 9. COMMAND CENTER, MAP & SMART SEARCH
+    // ======================================================
+    function getAllMarinduqueLocations() {
+      const results = [];
+      Object.entries(MARINDUQUE_BARANGAYS.towns).forEach(([townName, townData]) => {
+        results.push({ kind: 'town', label: townName + (townData.isCapital ? ' (Capital)' : ''), sub: `ZIP ${townData.zip}`, lat: townData.center.lat, lng: townData.center.lng, searchText: `${townName} ${townData.zip} marinduque`.toLowerCase() });
+        townData.barangays.forEach(b => results.push({ kind: 'barangay', label: b.name, sub: `${townName}, Marinduque`, lat: b.lat, lng: b.lng, searchText: `${b.name} ${townName} marinduque`.toLowerCase() }));
+      });
+      return results;
+    }
+    function handleSmartSearchInput() {
+      const input = document.getElementById('locator-search');
+      const q = input.value.trim().toLowerCase();
+      document.getElementById('locator-clear-btn').classList.toggle('hidden', q.length === 0);
+      renderCommandCenter();
+      const box = document.getElementById('search-suggestions');
+      if (!q) { box.classList.add('hidden'); return; }
+      const locs = getAllMarinduqueLocations().filter(l => l.searchText.includes(q)).slice(0, 6);
+      box.innerHTML = locs.length ? locs.map(l => `<button type="button" onclick="selectSearchedLocation(${l.lat}, ${l.lng}, '${l.label.replace(/'/g, "\\'")}', '${l.sub}', '${l.kind}')" class="w-full text-left px-3 py-2 hover:bg-brand-ice border-b border-brand-border/50 font-bold text-brand-ink">${l.label} <span class="font-normal text-brand-muted">— ${l.sub}</span></button>`).join('') : '<div class="p-3 text-brand-muted text-center">No matches.</div>';
+      box.classList.remove('hidden');
+    }
+    function selectSearchedLocation(lat, lng, label, sub, kind) {
+      document.getElementById('search-suggestions').classList.add('hidden');
+      document.getElementById('locator-search').value = label;
+      renderCommandCenter();
+      if (!map) return;
+      if (searchPinMarker) map.removeLayer(searchPinMarker);
+      map.flyTo([lat, lng], kind === 'town' ? 13 : 15);
+      searchPinMarker = L.marker([lat, lng]).addTo(map).bindPopup(`<strong>${label}</strong><br>${sub}`).openPopup();
+    }
+    function quickSearchTown(townName) {
+      document.getElementById('locator-search').value = townName;
+      handleSmartSearchInput();
+      const t = MARINDUQUE_BARANGAYS.towns[townName];
+      if (t && map) map.flyTo([t.center.lat, t.center.lng], 13);
+    }
+    function clearSmartSearch() {
+      document.getElementById('locator-search').value = '';
+      document.getElementById('locator-clear-btn').classList.add('hidden');
+      document.getElementById('search-suggestions').classList.add('hidden');
+      if (searchPinMarker && map) { map.removeLayer(searchPinMarker); searchPinMarker = null; }
+      renderCommandCenter();
+    }
+    function setTierFilter(tier) {
+      activeTierFilter = tier;
+      document.querySelectorAll('.tier-btn').forEach(btn => {
+        const active = btn.dataset.tier === tier;
+        btn.className = active
+          ? 'tier-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-navy text-white transition flex items-center gap-1.5'
+          : 'tier-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-canvas text-brand-ink border border-brand-border hover:bg-brand-ice transition flex items-center gap-1.5';
+      });
+      renderCommandCenter();
+    }
+    function getFilteredIncidents() {
+      const q = (document.getElementById('locator-search')?.value || '').trim().toLowerCase();
+      return incidents.filter(inc => (activeTierFilter === 'All' || inc.tier === activeTierFilter) && (!q || `${inc.id} ${inc.type} ${inc.barangay} ${inc.municipality} ${inc.remarks}`.toLowerCase().includes(q)));
+    }
+    function updateCounts() {
+      document.getElementById('nav-active-count').textContent = incidents.filter(i => i.status !== 'Resolved').length;
+      document.getElementById('count-tier-All').textContent = incidents.length;
+      ['Barangay', 'Municipal', 'Capital'].forEach(t => {
+        document.getElementById(`count-tier-${t}`).textContent = incidents.filter(i => i.tier === t).length;
+      });
+      document.getElementById('stat-pending').textContent = incidents.filter(i => i.status === 'Pending').length;
+      document.getElementById('stat-dispatched').textContent = incidents.filter(i => i.status === 'Dispatched' || i.status === 'On Scene').length;
+      document.getElementById('stat-resolved').textContent = incidents.filter(i => i.status === 'Resolved').length;
+    }
+
+    function renderCommandCenter() {
+      updateCounts();
+      const filtered = getFilteredIncidents();
+      const listEl = document.getElementById('incident-list');
+      listEl.innerHTML = filtered.length ? filtered.map(inc => {
+        const cat = CATEGORIES.find(c => c.id === inc.type) || DEFAULT_CAT;
+        const isSel = inc.id === selectedIncidentId;
+        return `<div onclick="focusIncident('${inc.id}')" class="p-3 rounded-2xl border cursor-pointer transition ${isSel ? 'bg-brand-ice border-brand-navy shadow-sm' : 'bg-white border-brand-border hover:border-brand-slateHover'}"><div class="flex items-start justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><span class="w-8 h-8 rounded-xl flex items-center justify-center text-lg" style="background:${cat.bg}">${cat.icon}</span><div class="min-w-0"><div class="text-xs font-bold text-brand-ink">${inc.type} <span class="text-[10px] text-brand-muted">${inc.id}</span></div><p class="text-[11px] text-brand-muted truncate">${inc.barangay}, ${inc.municipality}</p></div></div><span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${STATUS_BADGE[inc.status]}">${inc.status}</span></div><p class="text-xs text-brand-ink/85 mt-2 line-clamp-2">${inc.remarks}</p></div>`;
+      }).join('') : '<div class="text-center py-8 text-xs text-brand-muted">No incidents match your filter.</div>';
+
+      if (!map || !markersLayer) return;
+      markersLayer.clearLayers();
+      if (accuracyCircle) { map.removeLayer(accuracyCircle); accuracyCircle = null; }
+      filtered.forEach(inc => {
+        const cat = CATEGORIES.find(c => c.id === inc.type) || DEFAULT_CAT;
+        const isSel = inc.id === selectedIncidentId;
+        const icon = L.divIcon({ className: '', html: `<div class="custom-incident-pin ${isSel ? 'pin-pulse' : ''}" style="width:${isSel ? 40 : 34}px;height:${isSel ? 40 : 34}px;background:${cat.color};font-size:${isSel ? 18 : 15}px;">${cat.icon}</div>`, iconSize: isSel ? [40, 40] : [34, 34], iconAnchor: isSel ? [20, 20] : [17, 17] });
+        const marker = L.marker([inc.lat, inc.lng], { icon }).addTo(markersLayer);
+        marker.bindPopup(`<div class="text-xs"><strong>${cat.icon} ${inc.type}</strong><br>${inc.remarks}</div>`);
+        marker.on('click', () => { selectedIncidentId = inc.id; renderDetailDrawer(inc); renderCommandCenter(); });
+        if (isSel) { accuracyCircle = L.circle([inc.lat, inc.lng], { radius: Math.max(inc.accuracy, 40), color: cat.color, fillOpacity: 0.14, weight: 2 }).addTo(map); renderDetailDrawer(inc); }
+      });
+    }
+
+    function focusIncident(id) {
+      selectedIncidentId = id;
+      const inc = incidents.find(i => i.id === id);
+      if (!inc) return;
+      renderCommandCenter();
+      if (map) map.flyTo([inc.lat, inc.lng], 14);
+      renderDetailDrawer(inc);
+    }
+
+    function renderDetailDrawer(inc) {
+      const drawer = document.getElementById('detail-drawer');
+      if (!inc) { drawer.classList.add('hidden'); return; }
+      const cat = CATEGORIES.find(c => c.id === inc.type) || DEFAULT_CAT;
+      const photosHtml = inc.photos?.length ? `<div class="flex flex-wrap gap-1.5 pt-1">${inc.photos.map(src => `<img src="${src}" onclick="openPhotoLightbox('${src}')" class="w-14 h-14 object-cover rounded-lg border border-brand-border cursor-pointer" />`).join('')}</div>` : '';
+      drawer.classList.remove('hidden');
+      drawer.innerHTML = `<div class="bg-brand-navy text-white px-4 py-2.5 flex items-center justify-between"><span class="font-bold text-xs">${cat.icon} ${inc.id} • ${inc.type}</span><button type="button" onclick="document.getElementById('detail-drawer').classList.add('hidden')" class="text-sm">✕</button></div><div class="p-3.5 space-y-2.5 text-xs"><p class="font-semibold">${inc.remarks}</p><p class="text-[11px] text-brand-muted">📍 ${inc.barangay}, ${inc.municipality}</p>${photosHtml}<div class="grid grid-cols-2 gap-2"><select onchange="updateIncidentStatus('${inc.id}', this.value)" class="rounded-lg border border-brand-border px-2 py-1.5 font-semibold">${STATUS_FLOW.map(s => `<option value="${s}" ${inc.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select><select onchange="updateIncidentUnit('${inc.id}', this.value)" class="rounded-lg border border-brand-border px-2 py-1.5 font-semibold">${RESPONSE_UNITS.map(u => `<option value="${u}" ${inc.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>`;
+    }
+
+    function updateIncidentStatus(id, s) {
+      const inc = incidents.find(i => i.id === id);
+      if (!inc) return;
+      inc.status = s;
+      addAuditLog(id, 'STATUS_UPDATED', `Status: ${s}`);
+      if (isGAS()) google.script.run.appendAuditLog(id, 'STATUS_UPDATED', `Status changed to ${s}`);
+      saveState(); renderCommandCenter();
+    }
+    function updateIncidentUnit(id, u) {
+      const inc = incidents.find(i => i.id === id);
+      if (!inc) return;
+      inc.unit = u;
+      addAuditLog(id, 'UNIT_ASSIGNED', `Unit: ${u}`);
+      if (isGAS()) google.script.run.appendAuditLog(id, 'UNIT_ASSIGNED', `Unit assigned: ${u}`);
+      saveState();
+    }
+    function jumpToCoordinateSearch() {
+      const raw = document.getElementById('locator-search').value.trim();
+      const m = raw.match(/(-?\d+\.\d+)\s*[,\s]\s*(-?\d+\.\d+)/);
+      if (m && map) { map.flyTo([parseFloat(m[1]), parseFloat(m[2])], 15); return; }
+      const loc = getAllMarinduqueLocations().find(l => l.searchText.includes(raw.toLowerCase()));
+      if (loc) selectSearchedLocation(loc.lat, loc.lng, loc.label, loc.sub, loc.kind);
+}
+    function centerMapDefault() { if (map) map.flyTo([MARINDUQUE_BARANGAYS.center.lat, MARINDUQUE_BARANGAYS.center.lng], 11); }
+    function fitAllMarkers() { if (map && incidents.length) map.fitBounds(L.latLngBounds(incidents.map(i => [i.lat, i.lng])), { padding: [40, 40] }); }
+
+    // ======================================================
+    // 10. GALLERY & AUDIT LOG
+    // ======================================================
+    function getAllClassifiedPhotos() {
+      const fromInc = [];
+      incidents.forEach(inc => (inc.photos || []).forEach((src, i) => fromInc.push({ src, category: inc.type, municipality: inc.municipality, tier: inc.tier, note: inc.remarks, timestamp: inc.timestamp, incidentId: inc.id, index: i })));
+      return [...galleryPhotos, ...fromInc];
+    }
+    function updateGalleryBadge() {
+      const b = document.getElementById('nav-gallery-count');
+      if (b) b.textContent = getAllClassifiedPhotos().length;
+    }
+    function setAlbumFilter(a) { activeAlbumFilter = a; renderGalleryView(); }
+    function renderGalleryView() {
+      updateGalleryBadge();
+      const groupBy = document.getElementById('gallery-group-by')?.value || 'category';
+      const all = getAllClassifiedPhotos();
+      const albums = ['All', ...Array.from(new Set(all.map(p => p[groupBy])))];
+      document.getElementById('gallery-album-tabs').innerHTML = albums.map(album => {
+        const count = album === 'All' ? all.length : all.filter(p => p[groupBy] === album).length;
+        const active = activeAlbumFilter === album;
+        return `<button type="button" onclick="setAlbumFilter('${album}')" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${active ? 'bg-brand-navy text-white' : 'bg-brand-canvas border border-brand-border'}">${album} (${count})</button>`;
+      }).join('');
+      const filtered = activeAlbumFilter === 'All' ? all : all.filter(p => p[groupBy] === activeAlbumFilter);
+      document.getElementById('gallery-grid').innerHTML = filtered.length ? filtered.map(p => `<div class="rounded-2xl border border-brand-border overflow-hidden bg-white shadow-sm"><img src="${p.src}" onclick="openPhotoLightbox('${p.src}')" class="w-full aspect-[4/3] object-cover cursor-pointer" /><div class="p-2.5 text-[11px]"><div class="font-bold truncate">${p.incidentId} • ${p.municipality}</div><div class="text-brand-muted truncate">${p.category} • ${p.tier}</div></div></div>`).join('') : '<div class="col-span-full text-center py-12 text-xs text-brand-muted">No photos in this album yet.</div>';
+    }
+    function openGalleryQuickUpload() { document.getElementById('gallery-upload-modal').classList.remove('hidden'); }
+    function closeGalleryQuickUpload() {
+      const el = document.getElementById('gallery-upload-modal');
+      if (el) el.classList.add('hidden');
+    }
+    function saveQuickGalleryPhoto(e) {
+      e.preventDefault();
+      const file = document.getElementById('quick-photo-file').files?.[0];
+      if (!file) return;
+      const category = document.getElementById('quick-photo-category').value;
+      const municipality = document.getElementById('quick-photo-town').value;
+      const tier = document.getElementById('quick-photo-tier').value;
+      const note = document.getElementById('quick-photo-note').value.trim();
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        galleryPhotos.unshift({ src: ev.target.result, category, municipality, tier, note: note || `${category} photo`, timestamp: new Date().toISOString().slice(0, 19).replace('T', ' '), incidentId: `ALBUM-${String(galleryPhotos.length + 1).padStart(3, '0')}` });
+        addAuditLog('GALLERY', 'PHOTO_CLASSIFIED', `Saved to ${category} (${municipality}).`);
+        saveState(); closeGalleryQuickUpload(); e.target.reset(); activeAlbumFilter = 'All'; renderGalleryView();
+        showToast(`🖼️ Photo saved to ${category} album!`, 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addAuditLog(id, action, detail) {
+      auditLogs.unshift({ time: new Date().toTimeString().slice(0, 8), id, action, detail });
+    }
+    function renderAuditLog() {
+      document.getElementById('audit-log-body').innerHTML = auditLogs.map(l => `<tr class="hover:bg-brand-canvas"><td class="px-4 py-3 font-mono text-brand-muted">${l.time}</td><td class="px-4 py-3 font-bold text-brand-navy">${l.id}</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-brand-ice text-brand-navy border border-brand-border font-bold text-[10px]">${l.action}</span></td><td class="px-4 py-3">${l.detail}</td></tr>`).join('');
+    }
+
+    // ======================================================
+    // 11. ANALYTICS & CSV EXPORT
+    // ======================================================
+    function parseCSVLine(line) {
+      const res = []; let cur = ''; let q = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') q = !q;
+        else if (ch === ',' && !q) { res.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      res.push(cur.trim());
+      return res;
+    }
+    function handleAnalyticsCSVUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const lines = (e.target.result || '').trim().split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) { showToast('CSV is empty.', 'error'); return; }
+        const h = parseCSVLine(lines[0]).map(x => x.toLowerCase());
+        const tIdx = h.findIndex(x => x.includes('town') || x.includes('municipality'));
+        const bIdx = h.findIndex(x => x.includes('barangay') || x.includes('brgy'));
+        const yIdx = h.findIndex(x => x.includes('type') || x.includes('category'));
+        const rows = lines.slice(1).map(l => { const c = parseCSVLine(l); return { municipality: tIdx !== -1 ? (c[tIdx] || 'Unknown') : 'Unknown', barangay: bIdx !== -1 ? (c[bIdx] || 'Unknown') : 'Unknown', type: yIdx !== -1 ? (c[yIdx] || 'Other') : 'Other' }; });
+        renderAnalytics(rows, `CSV: ${file.name}`);
+        showToast(`📊 Analyzed ${rows.length} rows from ${file.name}`, 'success');
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+    function analyzeLiveIncidents() { renderAnalytics(incidents, 'Live Incident Reports'); }
+    function renderAnalytics(records, sourceLabel) {
+      document.getElementById('analytics-source-label').textContent = `Source: ${sourceLabel}`;
+      document.getElementById('analytics-total-label').textContent = `Total: ${records.length} incident(s)`;
+      const tCounts = {}, bCounts = {};
+      records.forEach(r => { const t = (r.municipality || 'Unknown').trim(); const b = `${(r.barangay || 'Unknown').trim()} (${t})`; tCounts[t] = (tCounts[t] || 0) + 1; bCounts[b] = (bCounts[b] || 0) + 1; });
+      const sortedT = Object.entries(tCounts).sort((a, b) => b[1] - a[1]);
+      const sortedB = Object.entries(bCounts).sort((a, b) => b[1] - a[1]);
+      if (sortedT.length) {
+        document.getElementById('kpi-most-town').textContent = sortedT[0][0]; document.getElementById('kpi-most-town-count').textContent = `${sortedT[0][1]} report(s)`;
+        document.getElementById('kpi-least-town').textContent = sortedT[sortedT.length - 1][0]; document.getElementById('kpi-least-town-count').textContent = `${sortedT[sortedT.length - 1][1]} report(s)`;
+      }
+      if (sortedB.length) {
+        document.getElementById('kpi-most-brgy').textContent = sortedB[0][0]; document.getElementById('kpi-most-brgy-count').textContent = `${sortedB[0][1]} report(s)`;
+        document.getElementById('kpi-least-brgy').textContent = sortedB[sortedB.length - 1][0]; document.getElementById('kpi-least-brgy-count').textContent = `${sortedB[sortedB.length - 1][1]} report(s)`;
+      }
+      const maxT = sortedT[0]?.[1] || 1;
+      document.getElementById('analytics-town-bars').innerHTML = sortedT.map(([n, c]) => `<div><div class="flex justify-between font-semibold mb-1"><span>${n}</span><span class="font-mono text-brand-navy">${c}</span></div><div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-brand-border"><div class="h-full bg-brand-navy rounded-full" style="width:${Math.round((c / maxT) * 100)}%"></div></div></div>`).join('');
+      const maxB = sortedB[0]?.[1] || 1;
+      document.getElementById('analytics-brgy-bars').innerHTML = sortedB.map(([n, c]) => `<div><div class="flex justify-between font-semibold mb-1 gap-2"><span class="truncate">${n}</span><span class="font-mono text-brand-navy">${c}</span></div><div class="w-full h-2 bg-white rounded-full overflow-hidden border border-brand-border"><div class="h-full bg-brand-navyDark rounded-full" style="width:${Math.round((c / maxB) * 100)}%"></div></div></div>`).join('');
+      renderAnalyticsCharts(sortedT, records);
+    }
+    function renderAnalyticsCharts(sortedTowns, records) {
+      if (typeof Chart === 'undefined') return;
+      const townCtx = document.getElementById('analytics-town-chart');
+      if (townCtx) {
+        if (townChartInstance) townChartInstance.destroy();
+        townChartInstance = new Chart(townCtx, {
+          type: 'bar',
+          data: { labels: sortedTowns.map(([n]) => n), datasets: [{ label: 'Incident Reports', data: sortedTowns.map(([, c]) => c), backgroundColor: '#0B132B', hoverBackgroundColor: '#1C2541', borderRadius: 8 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } }
+        });
+      }
+      const typeCtx = document.getElementById('analytics-type-chart');
+      if (typeCtx) {
+        if (typeChartInstance) typeChartInstance.destroy();
+        const typeCounts = {};
+        records.forEach(r => { const t = (r.type || 'Other').trim(); typeCounts[t] = (typeCounts[t] || 0) + 1; });
+        const entries = Object.entries(typeCounts);
+        typeChartInstance = new Chart(typeCtx, {
+          type: 'doughnut',
+          data: {
+            labels: entries.map(([k]) => k),
+            datasets: [{ data: entries.map(([, v]) => v), backgroundColor: entries.map(([k]) => (CATEGORIES.find(c => c.id.toLowerCase() === k.toLowerCase())?.color || '#64748b')), borderColor: '#ffffff', borderWidth: 2 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+        });
+      }
+    }
+    function exportAuditCSV() {
+      const rows = [['Timestamp', 'Incident ID', 'Action', 'Details'], ...auditLogs.map(l => [l.time, l.id, l.action, `"${l.detail.replace(/"/g, '""')}"`])];
+      downloadCSV(rows, 'go_response_marinduque_audit_log.csv');
+    }
+    function exportIncidentsCSV() {
+      const rows = [['Incident ID', 'Type', 'Municipality', 'Barangay', 'Tier', 'Status', 'Unit', 'Latitude', 'Longitude', 'Timestamp'], ...incidents.map(i => [i.id, i.type, i.municipality, `"${i.barangay}"`, i.tier, i.status, i.unit, i.lat, i.lng, i.timestamp])];
+      downloadCSV(rows, 'go_response_marinduque_incidents.csv');
+    }
+    function downloadCSV(rows, filename) {
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+      showToast(`Exported ${filename}`, 'success');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        warning: 'bg-amber-900 text-white border-amber-700',
+        error: 'bg-red-900 text-white border-red-700',
+        info: 'bg-brand-navy text-white border-brand-slateHover'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
+    }
+
+    document.addEventListener('click', (e) => {
+      const box = document.getElementById('search-suggestions');
+      const input = document.getElementById('locator-search');
+      if (box && input && !box.contains(e.target) && e.target !== input) box.classList.add('hidden');
+    });
+
+    // ======================================================
+    // 12. GOOGLE DRIVE PHOTO UPLOADER (Safe for local + /exec)
+    // ======================================================
+    function initDriveUploader() {
+      // Labels come from ALLOWED_LABELS in Code.gs when served from /exec.
+      // The fallback list must match Code.gs exactly.
+      const LABELS = (function () {
+        try {
+          return <?!= JSON.stringify(labels) ?>;
+        } catch (_) {
+          return ['Accident', 'Bomb Threat', 'Crime', 'Earthquake', 'Fire', 'Flood', 'Landslide', 'Medical', 'Other', 'Rescue', 'Road Clearing', 'Storm Surge'];
+        }
+      })();
+
+      let selectedLabel = (function () {
+        try {
+          return <?!= JSON.stringify(selectedLabel) ?> || '';
+        } catch (_) {
+          return '';
+        }
+      })();
+
+      let selectedPhoto = null;
+
+      const uploadStep = document.getElementById('uploadStep');
+      const labelStep = document.getElementById('labelStep');
+      const photoInput = document.getElementById('photoInput');
+      const photoPreview = document.getElementById('photoPreview');
+      const goToLabelBtn = document.getElementById('goToLabelBtn');
+      const labelGrid = document.getElementById('labelGrid');
+      const notesInput = document.getElementById('notesInput');
+      const saveBtn = document.getElementById('saveBtn');
+      const backBtn = document.getElementById('backBtn');
+      const statusBox = document.getElementById('statusBox');
+
+      function showStatus(message, isError = false) {
+        statusBox.textContent = message;
+        statusBox.className = 'drive-status ' + (isError ? 'err' : 'ok');
+        statusBox.hidden = false;
+      }
+
+      LABELS.forEach((label) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'label-btn' + (label === selectedLabel ? ' active' : '');
+        btn.textContent = label;
+        btn.addEventListener('click', () => {
+          selectedLabel = label;
+          document.querySelectorAll('.label-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+        labelGrid.appendChild(btn);
+      });
+
+      photoInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          selectedPhoto = { dataUrl: reader.result, fileName: file.name, mimeType: file.type };
+          photoPreview.src = reader.result;
+          photoPreview.hidden = false;
+          goToLabelBtn.hidden = false;
+          statusBox.hidden = true;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      goToLabelBtn.addEventListener('click', () => {
+        uploadStep.hidden = true;
+        labelStep.hidden = false;
+        statusBox.hidden = true;
+      });
+
+      backBtn.addEventListener('click', () => {
+        labelStep.hidden = true;
+        uploadStep.hidden = false;
+      });
+
+      saveBtn.addEventListener('click', () => {
+        if (!selectedPhoto) return showStatus('Please select a photo first.', true);
+        if (!selectedLabel) return showStatus('Please choose a label before saving.', true);
+
+        if (!isGAS()) {
+          return showStatus('Preview mode: Deploy this app via Google Apps Script (/exec) to save photos to Google Drive.', true);
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving to Google Drive...';
+        statusBox.hidden = true;
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save Photo to Google Drive';
+            showStatus(`Saved "${res.fileName}" inside the "${res.label}" folder.`);
+            photoInput.value = '';
+            photoPreview.hidden = true;
+            goToLabelBtn.hidden = true;
+            notesInput.value = '';
+            selectedPhoto = null;
+            labelStep.hidden = true;
+            uploadStep.hidden = false;
+          })
+          .withFailureHandler((err) => {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save Photo to Google Drive';
+            showStatus(err.message || 'Failed to save photo.', true);
+          })
+          .savePhotoToDrive({
+            ...selectedPhoto,
+            label: selectedLabel,
+            notes: notesInput.value,
+            municipality: document.getElementById('report-municipality').value,
+            barangay: document.getElementById('report-barangay').value
+          });
+      });
+    }
+  </script>
+</body>
+</html>
